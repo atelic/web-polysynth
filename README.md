@@ -34,6 +34,7 @@ A browser synth for shaping your own sounds, built with React, TypeScript, and T
 - **Four LFO Targets** - Filter cutoff, pitch, pulse width, and volume, each with its own amount
 - **Glide/Portamento** - Smooth pitch transitions between notes
 - **Pitch Bend** - Real-time pitch control with configurable range
+- **Hold** - Keeps notes or an arpeggio playing with no keys down, so both hands are free for the controls. The next chord you play replaces it
 
 ### Effects
 - **Distortion** - Add grit and harmonics with wet/dry control
@@ -98,6 +99,7 @@ A browser synth for shaping your own sounds, built with React, TypeScript, and T
 
 ### Other Controls
 - **Z / X** - Octave down / up
+- **C** - Hold on / off
 
 ## Tech Stack
 

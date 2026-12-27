@@ -20,6 +20,7 @@ import { SynthStateContextValue, SynthActionsContextValue } from './types'
 
 interface HeldKey {
   frequency: number
+  /** How many inputs have the key down. 0 means that only Hold keeps it on. */
   holders: number
   target: 'engine' | 'arpeggiator'
 }
@@ -38,10 +39,12 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
   const [pitchBendValue, setPitchBendValue] = useState(0)
   const [activeKeys, setActiveKeys] = useState<Set<string>>(new Set())
 
-  // Keys that are down. A key can be held by the mouse and the computer keyboard at the same time,
+  // Keys that are down or on hold. A key can be held by the mouse and the computer keyboard at the same time,
   // and has to be released wherever it was sent, even if the arpeggiator was toggled since.
   const heldKeysRef = useRef<Map<string, HeldKey>>(new Map())
   const arpEnabledRef = useRef(false)
+  const [hold, setHoldState] = useState(false)
+  const holdRef = useRef(false)
 
   const arpeggiatorHook = useArpeggiator({
     playArpNote: audioEngine.playArpNote,
@@ -55,75 +58,105 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
   const {
     addNote: addArpNote,
     removeNote: removeArpNote,
-    clearNotes: clearArpNotes,
     setEnabled: setArpeggiatorEnabled,
   } = arpeggiatorHook
 
+  const startKey = useCallback(
+    (code: string, frequency: number, holders: number) => {
+      const target = arpEnabledRef.current ? 'arpeggiator' : 'engine'
+      heldKeysRef.current.set(code, { frequency, holders, target })
+      if (target === 'arpeggiator') addArpNote(code, frequency)
+      else playNote(code, frequency)
+    },
+    [playNote, addArpNote]
+  )
+
+  const stopKey = useCallback(
+    (code: string) => {
+      const target = heldKeysRef.current.get(code)?.target
+      heldKeysRef.current.delete(code)
+      if (target === 'arpeggiator') removeArpNote(code)
+      else if (target === 'engine') stopNote(code)
+    },
+    [stopNote, removeArpNote]
+  )
+
+  const showActiveKeys = useCallback(() => setActiveKeys(new Set(heldKeysRef.current.keys())), [])
+
   const handleNoteOn = useCallback(
     (code: string) => {
-      const held = heldKeysRef.current.get(code)
-      if (held) {
-        held.holders += 1
+      const pressed = heldKeysRef.current.get(code)
+      if (pressed && pressed.holders > 0) {
+        pressed.holders += 1
         return
       }
 
       const frequency = getFrequency(code, params.master.octave)
       if (!frequency) return
 
+      // With every key up, the next one starts a new chord in place of the one on hold
+      const keys = Array.from(heldKeysRef.current.entries())
+      const isNewChord = keys.every(([, key]) => key.holders === 0)
+      const replaced = isNewChord ? keys.map(([other]) => other).filter((c) => c !== code) : []
+
       if (arpEnabledRef.current) {
-        heldKeysRef.current.set(code, { frequency, holders: 1, target: 'arpeggiator' })
-        addArpNote(code, frequency)
+        // New note first, as the arpeggiator would lose its place in the beat if it ran out of notes
+        startKey(code, frequency, 1)
+        replaced.forEach(stopKey)
       } else {
-        heldKeysRef.current.set(code, { frequency, holders: 1, target: 'engine' })
-        playNote(code, frequency)
+        // Old notes first, so that they free their voices and mono mode starts a new note
+        replaced.forEach(stopKey)
+        startKey(code, frequency, 1)
       }
-      setActiveKeys((prev) => new Set(prev).add(code))
+      showActiveKeys()
     },
-    [params.master.octave, playNote, addArpNote, getFrequency]
+    [params.master.octave, getFrequency, startKey, stopKey, showActiveKeys]
   )
 
   const handleNoteOff = useCallback(
     (code: string) => {
       const held = heldKeysRef.current.get(code)
-      if (!held) return
+      if (!held || held.holders === 0) return
 
       held.holders -= 1
-      if (held.holders > 0) return
+      if (held.holders > 0 || holdRef.current) return
 
-      heldKeysRef.current.delete(code)
-      if (held.target === 'arpeggiator') {
-        removeArpNote(code)
-      } else {
-        stopNote(code)
-      }
-      setActiveKeys((prev) => {
-        const next = new Set(prev)
-        next.delete(code)
-        return next
-      })
+      stopKey(code)
+      showActiveKeys()
     },
-    [stopNote, removeArpNote]
+    [stopKey, showActiveKeys]
   )
+
+  const setHold = useCallback(
+    (enabled: boolean) => {
+      holdRef.current = enabled
+      setHoldState(enabled)
+      if (enabled) return
+
+      // Keys that are still down keep playing until they are let go
+      Array.from(heldKeysRef.current.entries()).forEach(([code, key]) => {
+        if (key.holders === 0) stopKey(code)
+      })
+      showActiveKeys()
+    },
+    [stopKey, showActiveKeys]
+  )
+
+  const toggleHold = useCallback(() => setHold(!holdRef.current), [setHold])
 
   const setArpEnabled = useCallback(
     (enabled: boolean) => {
+      const changed = enabled !== arpEnabledRef.current
       arpEnabledRef.current = enabled
       setArpeggiatorEnabled(enabled)
+      if (!changed) return
 
-      if (!enabled) {
-        clearArpNotes()
-        return
-      }
-
-      // Hand over any keys that are already down
-      heldKeysRef.current.forEach((held, code) => {
-        if (held.target === 'arpeggiator') return
-        stopNote(code)
-        held.target = 'arpeggiator'
-        addArpNote(code, held.frequency)
-      })
+      // Hand over the notes that are on, to be arpeggiated or played as a chord
+      const keys = Array.from(heldKeysRef.current.entries())
+      keys.forEach(([code]) => stopKey(code))
+      keys.forEach(([code, key]) => startKey(code, key.frequency, key.holders))
     },
-    [setArpeggiatorEnabled, clearArpNotes, addArpNote, stopNote]
+    [setArpeggiatorEnabled, startKey, stopKey]
   )
 
   const handleOctaveChange = useCallback(
@@ -373,7 +406,8 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
     syncParamsToEngine(DEFAULT_PRESET_PARAMS)
     setPitchBendValue(0)
     audioEngine.setPitchBend(0)
-  }, [syncParamsToEngine, audioEngine])
+    setHold(false)
+  }, [syncParamsToEngine, audioEngine, setHold])
 
   const getCurrentParams = useCallback((): SynthPresetParams => {
     return {
@@ -387,6 +421,7 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
     params,
     pitchBendValue,
     activeKeys,
+    hold,
     isInitialized: audioEngine.isInitialized,
     isPlaying: audioEngine.isPlaying,
     tempo: {
@@ -404,6 +439,7 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
     params,
     pitchBendValue,
     activeKeys,
+    hold,
     audioEngine.isInitialized,
     audioEngine.isPlaying,
     tempoHook.bpm,
@@ -417,6 +453,7 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
     initializeAudio: audioEngine.initializeAudio,
     handleNoteOn,
     handleNoteOff,
+    toggleHold,
     handleOctaveChange,
     setVolume,
     setOctave,
@@ -478,6 +515,7 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
     audioEngine.getEnvelopePosition,
     handleNoteOn,
     handleNoteOff,
+    toggleHold,
     handleOctaveChange,
     setVolume,
     setOctave,

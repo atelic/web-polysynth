@@ -5,6 +5,7 @@ interface UseKeyboardOptions {
   onNoteOn: (code: string) => void
   onNoteOff: (code: string) => void
   onOctaveChange: (direction: 'up' | 'down') => void
+  onToggleHold: () => void
   enabled?: boolean
 }
 
@@ -12,6 +13,7 @@ export function useKeyboard({
   onNoteOn,
   onNoteOff,
   onOctaveChange,
+  onToggleHold,
   enabled = true,
 }: UseKeyboardOptions) {
   const activeKeysRef = useRef<Set<string>>(new Set())
@@ -34,7 +36,7 @@ export function useKeyboard({
         return
 
       // Prevent default for synth keys to avoid browser shortcuts
-      if (NOTE_KEY_CODES.has(e.code) || e.code === 'KeyZ' || e.code === 'KeyX') {
+      if (NOTE_KEY_CODES.has(e.code) || ['KeyZ', 'KeyX', 'KeyC'].includes(e.code)) {
         e.preventDefault()
       }
 
@@ -48,12 +50,17 @@ export function useKeyboard({
         return
       }
 
+      if (e.code === 'KeyC') {
+        onToggleHold()
+        return
+      }
+
       if (NOTE_KEY_CODES.has(e.code) && !activeKeysRef.current.has(e.code)) {
         activeKeysRef.current.add(e.code)
         onNoteOn(e.code)
       }
     },
-    [enabled, onNoteOn, onOctaveChange, releaseAllKeys]
+    [enabled, onNoteOn, onOctaveChange, onToggleHold, releaseAllKeys]
   )
 
   const handleKeyUp = useCallback(

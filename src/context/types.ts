@@ -19,7 +19,9 @@ export type EnvelopeName = 'ampEnvelope' | 'filterEnvelope'
 export interface SynthStateContextValue {
   params: SynthPresetParams
   pitchBendValue: number
+  /** Keys whose notes are on, whether they are down or on hold */
   activeKeys: Set<string>
+  hold: boolean
   isInitialized: boolean
   isPlaying: boolean
 
@@ -43,6 +45,8 @@ export interface SynthActionsContextValue {
 
   handleNoteOn: (code: string) => void
   handleNoteOff: (code: string) => void
+  /** While on, notes keep playing after their keys are let go */
+  toggleHold: () => void
   handleOctaveChange: (direction: 'up' | 'down') => void
 
   setVolume: (value: number) => void

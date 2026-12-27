@@ -129,6 +129,7 @@ function SynthUI() {
     onNoteOn: synth.handleNoteOn,
     onNoteOff: synth.handleNoteOff,
     onOctaveChange: synth.handleOctaveChange,
+    onToggleHold: synth.toggleHold,
     enabled: synth.isInitialized,
   })
 
@@ -367,6 +368,18 @@ function SynthUI() {
         </div>
 
         <div className="rack-strip">
+          <button
+            type="button"
+            className="hold-button"
+            title={
+              synth.hold ? 'Stop holding notes (C)' : 'Keep notes playing after you let go (C)'
+            }
+            aria-pressed={synth.hold}
+            onClick={synth.toggleHold}
+          >
+            <span className="hold-button__lamp" aria-hidden="true" />
+            Hold
+          </button>
           <div className="signal-path" aria-hidden="true">
             <span>OSC</span>
             <i />

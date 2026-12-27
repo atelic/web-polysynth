@@ -133,11 +133,13 @@ export class VoiceAllocator {
     })
   }
 
-  /** Switches between mono and poly. Held notes are released, as they can't carry over. */
+  /** Switches between mono and poly. Held notes start again, as voices are assigned differently. */
   setMono(mono: boolean, time: number) {
     if (mono === this.mono) return
+    const held = Array.from(this.held.entries())
     this.releaseAll(time)
     this.mono = mono
+    held.forEach(([id, frequency]) => this.noteOn(id, frequency, time))
   }
 
   setOscillators(changed: Partial<OscillatorParams>) {

@@ -132,11 +132,13 @@ export function useArpeggiator({
     (id: string, frequency: number) => {
       heldNotesRef.current.set(id, frequency)
 
+      // With the transport stopped, a new note starts it again
+      if (isRunningRef.current && Tone.getTransport().state !== 'started') stopArp()
       if (paramsRef.current.enabled && !isRunningRef.current) {
         startArp()
       }
     },
-    [startArp]
+    [startArp, stopArp]
   )
 
   // Remove note from arpeggiator
@@ -202,8 +204,12 @@ export function useArpeggiator({
   useEffect(() => {
     const transport = Tone.getTransport()
     const handleStop = () => stopArpNoteRef.current()
+    // Steps are scheduled from where the arpeggiator began, but the transport starts over from 0
+    const handleStart = () => loopRef.current?.cancel().start(0)
     transport.on('stop', handleStop)
+    transport.on('start', handleStart)
     return () => {
+      transport.off('start', handleStart)
       transport.off('stop', handleStop)
     }
   }, [])

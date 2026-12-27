@@ -21,6 +21,7 @@ export function Harness() {
     onNoteOn: (code) => notes.push(`on:${code}`),
     onNoteOff: (code) => notes.push(`off:${code}`),
     onOctaveChange: (direction) => notes.push(direction),
+    onToggleHold: () => notes.push('hold'),
   })
   return <input aria-label="Preset name" />
 }
@@ -95,6 +96,18 @@ async function checkVoices() {
     ;['a', 'b', 'c', 'd', 'e'].forEach((id) => voices.noteOff(id, 1))
   })
   assert(poly(1.5).level < 0.001, 'Releasing a chord must end in silence')
+
+  const switched = await renderVoices(3, (voices) => {
+    voices.noteOn('a', 200, 0.1)
+    voices.noteOn('b', 400, 0.2)
+    voices.setMono(true, 0.5)
+    voices.setMono(false, 1)
+    voices.noteOff('b', 1.5)
+    voices.noteOff('a', 2)
+  })
+  assert(Math.abs(switched(0.8).frequency - 400) <= 10, 'Mono must take over the newest held note')
+  assert(Math.abs(switched(1.8).frequency - 200) <= 10, 'Poly must bring back every held note')
+  assert(switched(2.5).level < 0.001, 'Notes must still end after switching to mono and back')
 
   const early = await renderVoices(2, (voices) => {
     voices.noteOn('arp', 200, 0.5)
@@ -360,6 +373,14 @@ try {
   key(window, 'keydown', 'KeyD')
   key(window, 'keydown', 'MetaLeft', { key: 'Meta', metaKey: true })
   assert(notes.join(',') === 'on:KeyD,off:KeyD', 'Pressing Cmd must release held notes')
+
+  notes.length = 0
+  key(input, 'keydown', 'KeyC')
+  key(window, 'keydown', 'KeyC', { metaKey: true })
+  assert(notes.length === 0, 'Typing and copying must not toggle hold')
+  key(window, 'keydown', 'KeyC')
+  key(window, 'keydown', 'KeyC', { repeat: true })
+  assert(notes.join(',') === 'hold', 'C must toggle hold once per press')
 
   await checkVoices()
   await checkSoundShaping()

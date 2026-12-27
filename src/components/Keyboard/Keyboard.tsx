@@ -58,6 +58,7 @@ export function Keyboard({ activeKeys, onNoteOn, onNoteOff, className = '' }: Ke
       <p className="keybed-hint">
         <span>Play with A–L and W E T Y U O</span>
         <span>Shift octave with Z / X</span>
+        <span>Hold notes with C</span>
       </p>
     </div>
   )

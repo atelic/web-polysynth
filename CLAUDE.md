@@ -46,6 +46,7 @@ App.tsx
 - **Signal chain**: `16 x Voice (oscillators + sub + noise → filter → amp) → Mixer → Highpass → Distortion → Chorus → Phaser → Delay → Reverb → Master → Meter → Analyser → Limiter → Destination`
 - **Polyphony**: 16 voices from `VoiceAllocator`, with optional mono mode (last-note priority). A 17th note steals the oldest voice
 - **Note identity**: Notes are started and released by id (the key code), never by pitch, so pitch bend, octave or mode changes can't orphan a note
+- **Hold**: `SynthProvider` keeps a key in `heldKeysRef` with 0 holders once it is let go, for notes and the arpeggiator alike. The next key pressed with none down replaces them. It is not saved in presets, and Reset turns it off. Nothing else may keep a note on
 - **Glide**: Slides from the previous note when it is still held or ringing out. Pitch bend is applied separately, as detune
 - **Modulation units**: Cutoff and pitch modulation are summed in cents on `detune`, so amounts mean octaves at any cutoff. Ranges are in `constants/audio.ts`
 - **Pulse width**: A square is a sawtooth minus a delayed copy of itself, which avoids aliasing. The delay follows pitch and detune
