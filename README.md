@@ -1,28 +1,37 @@
-# Web PolySynth
+# Contour
 
-A feature-rich, browser-based polyphonic synthesizer built with React, TypeScript, and Tone.js. Features an Ableton-inspired dark theme with real-time audio visualization.
+A browser synth for shaping your own sounds, built with React, TypeScript, and Tone.js. Features an Ableton-inspired dark theme with real-time audio visualization.
 
 **[Live Demo](https://atelic.github.io/web-polysynth)**
 
-![Web PolySynth Screenshot](screenshot.png)
+![Contour Screenshot](screenshot.png)
 
 ## Features
 
 ### Sound Engine
-- **4-Voice Polyphony** - Play chords with up to 4 simultaneous notes
+- **16-Voice Polyphony** - Play chords and let notes ring out, up to 16 at a time
 - **Mono Mode** - Last-note-priority legato for lead lines
-- **4 Waveforms** - Sine, square, triangle, and sawtooth oscillators
+- **Two Oscillators per Voice** - Sine, triangle, sawtooth, and square, each with its own level
+- **Pulse Width** - Shape square waves from thin to full, or let the LFO move them
+- **Osc 2 Tuning** - Up to 24 semitones either way, plus fine tuning for detuned sounds
+- **Unison** - Stacks up to 16 detuned copies of both oscillators on every note, spread across the stereo field
 - **Sub-Oscillator** - Adds low-end thickness, -1 or -2 octaves below
 - **Noise Generator** - White or pink noise for texture and percussion
 
+### Envelopes
+- **Draggable ADSR** - Shape the amp and filter envelopes by dragging their corners
+- **Live Position** - A dot follows the newest note through each stage
+- **Per Voice** - Every note runs its own envelopes, even inside a held chord
+- **Bipolar Routing** - The filter envelope moves the cutoff and the pitch, up or down
+
 ### Filters
-- **Dual Filters** - Lowpass and highpass with resonance (Q) control
-- **Filter Envelope** - Full ADSR envelope for dynamic filter sweeps
-- **Envelope Amount** - Control how much the envelope affects cutoff
+- **Filter per Voice** - Lowpass, bandpass, highpass, or notch, at 12 or 24 dB per octave
+- **Key Tracking** - Lets the cutoff follow the notes you play
+- **Master Highpass** - Cleans up the low end after the voices are mixed
 
 ### Modulation
-- **LFO** - Low-frequency oscillator with rate, depth, and 4 waveforms
-- **Filter Cutoff Routing** - LFO modulation routed to filter for wobble effects
+- **LFO** - Rate, depth, and 4 waveforms
+- **Four LFO Targets** - Filter cutoff, pitch, pulse width, and volume, each with its own amount
 - **Glide/Portamento** - Smooth pitch transitions between notes
 - **Pitch Bend** - Real-time pitch control with configurable range
 
@@ -30,8 +39,8 @@ A feature-rich, browser-based polyphonic synthesizer built with React, TypeScrip
 - **Distortion** - Add grit and harmonics with wet/dry control
 - **Chorus** - Stereo widening with rate, depth, and mix
 - **Phaser** - Classic phasing effect with adjustable parameters
-- **Delay** - Tempo-synced delay with time, feedback, and mix
-- **Reverb** - Algorithmic reverb with decay and wet controls
+- **Delay** - Echoes up to 1 second apart, with time, feedback, and mix
+- **Reverb** - Adjustable space, with decay and mix
 
 ### Arpeggiator
 - **4 Patterns** - Up, down, up-down, and random
@@ -45,7 +54,7 @@ A feature-rich, browser-based polyphonic synthesizer built with React, TypeScrip
 - **Transport Control** - Start/stop the sequencer clock
 
 ### Preset System
-- **10 Factory Presets** - Bass, lead, pad, and FX starting points
+- **24 Factory Presets** - Bass, lead, pad, drum, and FX starting points
 - **User Presets** - Save and recall your own sounds
 - **Local Storage** - Presets persist across sessions
 - **Init & Reset** - Quickly return to default settings
@@ -58,7 +67,8 @@ A feature-rich, browser-based polyphonic synthesizer built with React, TypeScrip
 ### User Interface
 - **Ableton-Inspired Design** - Professional dark theme
 - **Responsive Layout** - Works on desktop and tablet
-- **Rotary Knobs** - Smooth, mouse-draggable controls
+- **Minimizable Panels** - Shrink the envelopes, effects, master, tempo, and arpeggiator to title bars that still show their key settings. On a laptop they start minimized, so the keyboard fits on screen
+- **Rotary Knobs** - Drag to turn, hold Shift for fine control, double-click to reset
 - **Visual Keyboard** - Clickable piano keys with active states
 
 ## Keyboard Controls
@@ -134,6 +144,7 @@ App.tsx
         ├── MasterModule
         ├── OscillatorModule
         ├── FilterModule
+        ├── EnvelopeModule (amp and filter)
         ├── LFOModule
         ├── PitchModule
         ├── DistortionModule
@@ -150,11 +161,14 @@ App.tsx
 
 ### Signal Flow
 ```
-PolySynth + SubOsc + Noise
+Each of 16 voices:
+  Osc 1 + Osc 2 (with unison) + Sub + Noise
         ↓
-     Mixer
+  Filter (filter envelope, LFO, key tracking)
         ↓
-   Lowpass Filter
+  Amp (amp envelope)
+        ↓
+     Mixer (LFO tremolo)
         ↓
    Highpass Filter
         ↓
@@ -171,6 +185,8 @@ PolySynth + SubOsc + Noise
      Master
         ↓
    Meter/Analyzer
+        ↓
+     Limiter
         ↓
    Audio Output
 ```
@@ -189,6 +205,20 @@ PolySynth + SubOsc + Noise
 | Wobble Bass | Bass | Dubstep-style LFO bass |
 | Laser FX | FX | Sci-fi laser effects |
 | Noise Sweep | FX | Filtered noise risers |
+| Analog Brass | Lead | Two detuned saws with a slow filter swell |
+| PWM Strings | Pad | Drifting pulse-width strings |
+| Soft Flute | Lead | Breathy mono lead with vibrato |
+| Fifth Stab | Lead | Resonant stab tuned in fifths |
+| Supersaw | Lead | Seven wide, detuned saws per oscillator |
+| Reese Bass | Bass | Growling mono bass from three detuned saws |
+| Electric Piano | Lead | Mellow keys with chorus and tremolo |
+| Drawbar Organ | Lead | Stacked harmonics with a fast rotary wobble |
+| Glass Bells | Lead | Long, slightly out-of-tune chimes |
+| Night Drive | Lead | Synthwave arpeggio, just hold a chord |
+| Hoover | Lead | Rave lead that swoops down into each note |
+| Aurora Pad | Pad | Wide unison pad that opens slowly |
+| Kick Drum | FX | Sine kick made with the pitch envelope |
+| Hi-Hat | FX | Highpassed noise tick |
 
 ## License
 

@@ -1,4 +1,6 @@
 import { memo } from 'react'
+import { ModulePanel } from '../Layout/ModulePanel'
+import { formatFrequency, formatMix, formatPercent } from '../../utils'
 import { Knob } from '../Controls'
 import { ChorusParams, DEFAULT_CHORUS_PARAMS } from '../../types/synth.types'
 
@@ -18,12 +20,13 @@ export const ChorusModule = memo(function ChorusModule({
   className = '',
 }: ChorusModuleProps) {
   return (
-    <div className={`bg-ableton-surface rounded-lg p-3 ${className}`}>
-      <h3 className="text-xs font-semibold text-ableton-text-secondary uppercase tracking-wider mb-4">
-        Chorus
-      </h3>
-
-      <div className="flex items-center justify-center gap-3">
+    <ModulePanel
+      title="Chorus"
+      className={className}
+      panelId="chorus"
+      summary={formatMix(params.wet)}
+    >
+      <div className="control-row control-row--3">
         <Knob
           label="Rate"
           value={params.rate}
@@ -31,7 +34,7 @@ export const ChorusModule = memo(function ChorusModule({
           max={10}
           onChange={onRateChange}
           size="sm"
-          displayValue={(v: number) => `${v.toFixed(1)} Hz`}
+          displayValue={formatFrequency}
           defaultValue={DEFAULT_CHORUS_PARAMS.rate}
         />
         <Knob
@@ -41,6 +44,7 @@ export const ChorusModule = memo(function ChorusModule({
           max={1}
           onChange={onDepthChange}
           size="sm"
+          displayValue={formatPercent}
           defaultValue={DEFAULT_CHORUS_PARAMS.depth}
         />
         <Knob
@@ -50,9 +54,10 @@ export const ChorusModule = memo(function ChorusModule({
           max={1}
           onChange={onWetChange}
           size="sm"
+          displayValue={formatPercent}
           defaultValue={DEFAULT_CHORUS_PARAMS.wet}
         />
       </div>
-    </div>
+    </ModulePanel>
   )
 })

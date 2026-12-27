@@ -125,14 +125,22 @@ export function WaveformDisplay({
     ctx.stroke()
   }, [isPlaying, dimensions, compact])
 
-  const heightClass = compact ? 'h-10' : 'h-24'
-  const paddingClass = compact ? 'p-1.5' : 'p-4'
+  if (compact) {
+    return (
+      <div className={`scope-screen ${className}`}>
+        <canvas ref={canvasRef} />
+      </div>
+    )
+  }
+
+  const heightClass = 'h-24'
+  const paddingClass = 'p-4'
 
   return (
     <div
       className={`rounded-lg border border-ableton-border bg-ableton-surface ${paddingClass} ${className}`}
     >
-      {!compact && <h3 className="module-title mb-2">Waveform</h3>}
+      <h3 className="module-title mb-2">Waveform</h3>
       <canvas
         ref={canvasRef}
         className={`w-full ${heightClass} rounded bg-ableton-bg shadow-[inset_0_0_0_1px_rgba(104,87,61,0.45)]`}

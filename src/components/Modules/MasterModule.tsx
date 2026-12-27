@@ -5,13 +5,9 @@ import { DEFAULT_MASTER_PARAMS } from '../../types/synth.types'
 
 interface MasterModuleProps {
   volume: number
-  attack: number
-  release: number
   octave: number
   mono: boolean
   onVolumeChange: (value: number) => void
-  onAttackChange: (value: number) => void
-  onReleaseChange: (value: number) => void
   onOctaveChange: (octave: number) => void
   onMonoChange: (mono: boolean) => void
   className?: string
@@ -19,51 +15,35 @@ interface MasterModuleProps {
 
 export const MasterModule = memo(function MasterModule({
   volume,
-  attack,
-  release,
   octave,
   mono,
   onVolumeChange,
-  onAttackChange,
-  onReleaseChange,
   onOctaveChange,
   onMonoChange,
   className = '',
 }: MasterModuleProps) {
   return (
-    <ModulePanel title="Master" className={className}>
-      <Knob
-        value={volume}
-        min={-60}
-        max={0}
-        onChange={onVolumeChange}
-        label="Volume"
-        unit="dB"
-        displayValue={(v) => v.toFixed(0)}
-        defaultValue={DEFAULT_MASTER_PARAMS.volume}
-      />
-      <Knob
-        value={attack}
-        min={0.001}
-        max={2}
-        onChange={onAttackChange}
-        label="Attack"
-        unit="s"
-        displayValue={(v) => v.toFixed(2)}
-        defaultValue={DEFAULT_MASTER_PARAMS.attack}
-      />
-      <Knob
-        value={release}
-        min={0.01}
-        max={2}
-        onChange={onReleaseChange}
-        label="Release"
-        unit="s"
-        displayValue={(v) => v.toFixed(2)}
-        defaultValue={DEFAULT_MASTER_PARAMS.release}
-      />
-      <OctaveDisplay octave={octave} onOctaveChange={onOctaveChange} />
-      <ToggleButton label="Mono" value={mono} onChange={onMonoChange} size="sm" />
+    <ModulePanel
+      title="Master"
+      className={className}
+      panelId="master"
+      summary={`${volume.toFixed(0)}dB · Oct ${octave} · ${mono ? 'Mono' : 'Poly'}`}
+    >
+      <div className="master-controls">
+        <Knob
+          value={volume}
+          min={-60}
+          max={0}
+          onChange={onVolumeChange}
+          size="sm"
+          label="Volume"
+          unit="dB"
+          displayValue={(v) => v.toFixed(0)}
+          defaultValue={DEFAULT_MASTER_PARAMS.volume}
+        />
+        <OctaveDisplay octave={octave} onOctaveChange={onOctaveChange} />
+        <ToggleButton label="Mono" value={mono} onChange={onMonoChange} />
+      </div>
     </ModulePanel>
   )
 })

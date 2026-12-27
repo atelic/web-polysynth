@@ -3,14 +3,9 @@ import * as Tone from 'tone'
 import { ArpPattern, ArpRate, ArpeggiatorParams, DEFAULT_ARPEGGIATOR_PARAMS } from '../types/synth.types'
 
 interface UseArpeggiatorProps {
-  playNote: (frequency: number) => void
-  stopNote: (frequency: number) => void
-  stopAllNotes: () => void
-  playArpNote: (frequency: number, time?: number) => void
-  stopArpNote: (frequency: number, time?: number) => void
-  getNoteTime: (rate: ArpRate) => number
+  playArpNote: (frequency: number, time: number) => void
+  stopArpNote: () => void
   getToneTime: (rate: ArpRate) => string
-  setArpeggiating: (active: boolean) => void
   requestTransportStart?: (consumerId: string) => void
   releaseTransport?: (consumerId: string) => void
 }
@@ -18,32 +13,23 @@ interface UseArpeggiatorProps {
 const ARPEGGIATOR_CONSUMER_ID = 'arpeggiator'
 
 export function useArpeggiator({
-  playNote,
-  stopNote,
-  stopAllNotes,
   playArpNote,
   stopArpNote,
-  getNoteTime,
   getToneTime,
-  setArpeggiating,
   requestTransportStart,
   releaseTransport,
 }: UseArpeggiatorProps) {
   const [params, setParams] = useState<ArpeggiatorParams>(DEFAULT_ARPEGGIATOR_PARAMS)
-  const heldNotesRef = useRef<number[]>([])
+  // Held notes by id, so two keys that share a pitch are still separate notes
+  const heldNotesRef = useRef<Map<string, number>>(new Map())
   const currentIndexRef = useRef<number>(0)
   const loopRef = useRef<Tone.Loop | null>(null)
-  const currentPlayingNoteRef = useRef<number | null>(null)
   const isRunningRef = useRef<boolean>(false)
 
   // Use refs for callback functions to avoid stale closures in scheduled callbacks
-  const playNoteRef = useRef(playNote)
-  const stopNoteRef = useRef(stopNote)
   const playArpNoteRef = useRef(playArpNote)
   const stopArpNoteRef = useRef(stopArpNote)
-  const getNoteTimeRef = useRef(getNoteTime)
   const getToneTimeRef = useRef(getToneTime)
-  const setArpeggiatingRef = useRef(setArpeggiating)
   const paramsRef = useRef(params)
 
   // Keep refs updated
@@ -51,21 +37,17 @@ export function useArpeggiator({
   const releaseTransportRef = useRef(releaseTransport)
 
   useEffect(() => {
-    playNoteRef.current = playNote
-    stopNoteRef.current = stopNote
     playArpNoteRef.current = playArpNote
     stopArpNoteRef.current = stopArpNote
-    getNoteTimeRef.current = getNoteTime
     getToneTimeRef.current = getToneTime
-    setArpeggiatingRef.current = setArpeggiating
     requestTransportStartRef.current = requestTransportStart
     releaseTransportRef.current = releaseTransport
     paramsRef.current = params
-  }, [playNote, stopNote, playArpNote, stopArpNote, getNoteTime, getToneTime, setArpeggiating, requestTransportStart, releaseTransport, params])
+  }, [playArpNote, stopArpNote, getToneTime, requestTransportStart, releaseTransport, params])
 
   // Generate sequence based on pattern and octaves
   const generateSequence = useCallback((): number[] => {
-    const notes = [...heldNotesRef.current].sort((a, b) => a - b)
+    const notes = [...new Set(heldNotesRef.current.values())].sort((a, b) => a - b)
     if (notes.length === 0) return []
 
     const sequence: number[] = []
@@ -98,14 +80,6 @@ export function useArpeggiator({
     }
   }, [])
 
-  // Stop any currently playing note with optional time parameter
-  const stopCurrentNote = useCallback((time?: number) => {
-    if (currentPlayingNoteRef.current !== null) {
-      stopArpNoteRef.current(currentPlayingNoteRef.current, time)
-      currentPlayingNoteRef.current = null
-    }
-  }, [])
-
   // Start arpeggiator
   const startArp = useCallback(() => {
     if (isRunningRef.current) return
@@ -117,35 +91,23 @@ export function useArpeggiator({
       Tone.getTransport().start()
     }
 
-    setArpeggiatingRef.current(true)
-
     const toneTime = getToneTimeRef.current(paramsRef.current.rate)
     currentIndexRef.current = 0
 
-    loopRef.current = new Tone.Loop((time) => {
+    const playStep = (time: number) => {
       const sequence = generateSequence()
       if (sequence.length === 0) return
 
-      stopCurrentNote(time)
-
-      const freq = sequence[currentIndexRef.current % sequence.length]
-      currentPlayingNoteRef.current = freq
-
-      playArpNoteRef.current(freq, time)
-
-      currentIndexRef.current = (currentIndexRef.current + 1) % sequence.length
-    }, toneTime)
-
-    loopRef.current.start('+0')
-
-    const sequence = generateSequence()
-    if (sequence.length > 0) {
-      const freq = sequence[0]
-      currentPlayingNoteRef.current = freq
-      playArpNoteRef.current(freq)
-      currentIndexRef.current = 1
+      playArpNoteRef.current(sequence[currentIndexRef.current % sequence.length], time)
+      // Wrapped when it's read, as the sequence grows while a chord is being pressed
+      currentIndexRef.current += 1
     }
-  }, [generateSequence, stopCurrentNote])
+
+    // Play the first step right away, and let the loop take over from the second
+    playStep(Tone.now())
+    loopRef.current = new Tone.Loop(playStep, toneTime)
+    loopRef.current.start(`+${toneTime}`)
+  }, [generateSequence])
 
   // Stop arpeggiator
   const stopArp = useCallback(() => {
@@ -158,26 +120,19 @@ export function useArpeggiator({
       loopRef.current = null
     }
 
-    stopCurrentNote()
-
-    setArpeggiatingRef.current(false)
+    stopArpNoteRef.current()
 
     if (releaseTransportRef.current) {
       releaseTransportRef.current(ARPEGGIATOR_CONSUMER_ID)
     }
-
-    stopAllNotes()
-  }, [stopAllNotes, stopCurrentNote])
+  }, [])
 
   // Add note to arpeggiator
   const addNote = useCallback(
-    (frequency: number) => {
-      if (!heldNotesRef.current.includes(frequency)) {
-        heldNotesRef.current.push(frequency)
-      }
+    (id: string, frequency: number) => {
+      heldNotesRef.current.set(id, frequency)
 
-      // Start arp if enabled and this is the first note
-      if (paramsRef.current.enabled && heldNotesRef.current.length === 1 && !isRunningRef.current) {
+      if (paramsRef.current.enabled && !isRunningRef.current) {
         startArp()
       }
     },
@@ -186,10 +141,10 @@ export function useArpeggiator({
 
   // Remove note from arpeggiator
   const removeNote = useCallback(
-    (frequency: number) => {
-      heldNotesRef.current = heldNotesRef.current.filter((n) => n !== frequency)
+    (id: string) => {
+      heldNotesRef.current.delete(id)
 
-      if (heldNotesRef.current.length === 0) {
+      if (heldNotesRef.current.size === 0) {
         stopArp()
       }
     },
@@ -198,7 +153,7 @@ export function useArpeggiator({
 
   // Clear all notes
   const clearNotes = useCallback(() => {
-    heldNotesRef.current = []
+    heldNotesRef.current.clear()
     stopArp()
   }, [stopArp])
 
@@ -211,7 +166,7 @@ export function useArpeggiator({
       
       if (!enabled) {
         stopArp()
-      } else if (heldNotesRef.current.length > 0 && !isRunningRef.current) {
+      } else if (heldNotesRef.current.size > 0 && !isRunningRef.current) {
         startArp()
       }
     },
@@ -243,13 +198,22 @@ export function useArpeggiator({
     paramsRef.current = { ...paramsRef.current, octaves }
   }, [])
 
+  // Stopping the transport mid-arpeggio would otherwise leave the current step droning
+  useEffect(() => {
+    const transport = Tone.getTransport()
+    const handleStop = () => stopArpNoteRef.current()
+    transport.on('stop', handleStop)
+    return () => {
+      transport.off('stop', handleStop)
+    }
+  }, [])
+
   useEffect(() => {
     return () => {
       if (loopRef.current) {
         loopRef.current.stop()
         loopRef.current.dispose()
       }
-      setArpeggiatingRef.current(false)
     }
   }, [])
 

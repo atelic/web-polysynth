@@ -6,8 +6,10 @@ import { useArpeggiator } from '../hooks/useArpeggiator'
 import {
   SynthPresetParams,
   ModulationTarget,
-  WaveformType,
-  NoiseType,
+  EnvelopeParams,
+  FilterEnvelopeParams,
+  FilterParams,
+  OscillatorParams,
   LFOWaveform,
   ArpPattern,
   ArpRate,
@@ -15,6 +17,12 @@ import {
 import { SynthStateContext } from './SynthStateContext'
 import { SynthActionsContext } from './SynthActionsContext'
 import { SynthStateContextValue, SynthActionsContextValue } from './types'
+
+interface HeldKey {
+  frequency: number
+  holders: number
+  target: 'engine' | 'arpeggiator'
+}
 
 interface SynthProviderProps {
   children: ReactNode
@@ -30,71 +38,92 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
   const [pitchBendValue, setPitchBendValue] = useState(0)
   const [activeKeys, setActiveKeys] = useState<Set<string>>(new Set())
 
-  const activeKeyFrequenciesRef = useRef<Map<string, number>>(new Map())
+  // Keys that are down. A key can be held by the mouse and the computer keyboard at the same time,
+  // and has to be released wherever it was sent, even if the arpeggiator was toggled since.
+  const heldKeysRef = useRef<Map<string, HeldKey>>(new Map())
+  const arpEnabledRef = useRef(false)
 
   const arpeggiatorHook = useArpeggiator({
-    playNote: audioEngine.playNote,
-    stopNote: audioEngine.stopNote,
-    stopAllNotes: audioEngine.stopAllNotes,
     playArpNote: audioEngine.playArpNote,
     stopArpNote: audioEngine.stopArpNote,
-    getNoteTime: tempoHook.getNoteTime,
     getToneTime: tempoHook.getToneTime,
-    setArpeggiating: audioEngine.setArpeggiating,
     requestTransportStart: tempoHook.requestTransportStart,
     releaseTransport: tempoHook.releaseTransport,
   })
 
-  const arpEnabled = arpeggiatorHook.params.enabled
-
-  const playNote = useCallback(
-    (frequency: number) => {
-      if (arpEnabled) {
-        arpeggiatorHook.addNote(frequency)
-      } else {
-        audioEngine.playNote(frequency)
-      }
-    },
-    [arpEnabled, arpeggiatorHook, audioEngine]
-  )
-
-  const stopNote = useCallback(
-    (frequency: number) => {
-      if (arpEnabled) {
-        arpeggiatorHook.removeNote(frequency)
-      } else {
-        audioEngine.stopNote(frequency)
-      }
-    },
-    [arpEnabled, arpeggiatorHook, audioEngine]
-  )
+  const { playNote, stopNote } = audioEngine
+  const {
+    addNote: addArpNote,
+    removeNote: removeArpNote,
+    clearNotes: clearArpNotes,
+    setEnabled: setArpeggiatorEnabled,
+  } = arpeggiatorHook
 
   const handleNoteOn = useCallback(
     (code: string) => {
-      const freq = getFrequency(code, params.master.octave)
-      if (freq) {
-        playNote(freq)
-        setActiveKeys((prev) => new Set(prev).add(code))
-        activeKeyFrequenciesRef.current.set(code, freq)
+      const held = heldKeysRef.current.get(code)
+      if (held) {
+        held.holders += 1
+        return
       }
+
+      const frequency = getFrequency(code, params.master.octave)
+      if (!frequency) return
+
+      if (arpEnabledRef.current) {
+        heldKeysRef.current.set(code, { frequency, holders: 1, target: 'arpeggiator' })
+        addArpNote(code, frequency)
+      } else {
+        heldKeysRef.current.set(code, { frequency, holders: 1, target: 'engine' })
+        playNote(code, frequency)
+      }
+      setActiveKeys((prev) => new Set(prev).add(code))
     },
-    [params.master.octave, playNote, getFrequency]
+    [params.master.octave, playNote, addArpNote, getFrequency]
   )
 
   const handleNoteOff = useCallback(
     (code: string) => {
-      const freq = activeKeyFrequenciesRef.current.get(code)
-      if (freq) {
-        stopNote(freq)
-        setActiveKeys((prev) => {
-          const next = new Set(prev)
-          next.delete(code)
-          return next
-        })
-        activeKeyFrequenciesRef.current.delete(code)
+      const held = heldKeysRef.current.get(code)
+      if (!held) return
+
+      held.holders -= 1
+      if (held.holders > 0) return
+
+      heldKeysRef.current.delete(code)
+      if (held.target === 'arpeggiator') {
+        removeArpNote(code)
+      } else {
+        stopNote(code)
       }
+      setActiveKeys((prev) => {
+        const next = new Set(prev)
+        next.delete(code)
+        return next
+      })
     },
-    [stopNote]
+    [stopNote, removeArpNote]
+  )
+
+  const setArpEnabled = useCallback(
+    (enabled: boolean) => {
+      arpEnabledRef.current = enabled
+      setArpeggiatorEnabled(enabled)
+
+      if (!enabled) {
+        clearArpNotes()
+        return
+      }
+
+      // Hand over any keys that are already down
+      heldKeysRef.current.forEach((held, code) => {
+        if (held.target === 'arpeggiator') return
+        stopNote(code)
+        held.target = 'arpeggiator'
+        addArpNote(code, held.frequency)
+      })
+    },
+    [setArpeggiatorEnabled, clearArpNotes, addArpNote, stopNote]
   )
 
   const handleOctaveChange = useCallback(
@@ -107,23 +136,18 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
         ...prev,
         master: { ...prev.master, octave: newOctave },
       }))
-      audioEngine.setOctave(newOctave)
     },
-    [params.master.octave, audioEngine]
+    [params.master.octave]
   )
 
   const syncParamsToEngine = useCallback(
     (loadedParams: SynthPresetParams) => {
       audioEngine.setVolume(loadedParams.master.volume)
-      audioEngine.setAttack(loadedParams.master.attack)
-      audioEngine.setRelease(loadedParams.master.release)
-      audioEngine.setWaveform(loadedParams.master.waveform)
-      audioEngine.setOctave(loadedParams.master.octave)
       audioEngine.setMonoMode(loadedParams.master.mono)
-      audioEngine.setSubOscLevel(loadedParams.oscillator.subOscLevel)
-      audioEngine.setSubOscOctave(loadedParams.oscillator.subOscOctave)
-      audioEngine.setNoiseLevel(loadedParams.oscillator.noiseLevel)
-      audioEngine.setNoiseType(loadedParams.oscillator.noiseType)
+      audioEngine.setOscillator(loadedParams.oscillator)
+      audioEngine.setFilter(loadedParams.filter)
+      audioEngine.setAmpEnvelope(loadedParams.ampEnvelope)
+      audioEngine.setFilterEnvelope(loadedParams.filterEnvelope)
       audioEngine.setGlideEnabled(loadedParams.glide.enabled)
       audioEngine.setGlideTime(loadedParams.glide.time)
       audioEngine.setPitchBendRange(loadedParams.pitchBendRange)
@@ -131,17 +155,10 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
       audioEngine.setLFODepth(loadedParams.lfo.depth)
       audioEngine.setLFOWaveform(loadedParams.lfo.waveform)
       loadedParams.modRouting.forEach((r) => {
-        audioEngine.setModRouting(r.target, r.amount, r.enabled)
+        audioEngine.setModRouting(r.target, r.amount)
       })
-      audioEngine.setLowpassFrequency(loadedParams.effects.lowpass.frequency)
-      audioEngine.setLowpassQ(loadedParams.effects.lowpass.Q)
       audioEngine.setHighpassFrequency(loadedParams.effects.highpass.frequency)
       audioEngine.setHighpassQ(loadedParams.effects.highpass.Q)
-      audioEngine.setFilterEnvAttack(loadedParams.filterEnvelope.attack)
-      audioEngine.setFilterEnvDecay(loadedParams.filterEnvelope.decay)
-      audioEngine.setFilterEnvSustain(loadedParams.filterEnvelope.sustain)
-      audioEngine.setFilterEnvRelease(loadedParams.filterEnvelope.release)
-      audioEngine.setFilterEnvAmount(loadedParams.filterEnvelope.amount)
       audioEngine.setDistortionAmount(loadedParams.effects.distortion.amount)
       audioEngine.setDistortionWet(loadedParams.effects.distortion.wet)
       audioEngine.setChorusRate(loadedParams.chorus.rate)
@@ -156,12 +173,12 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
       audioEngine.setReverbDecay(loadedParams.effects.reverb.decay)
       audioEngine.setReverbWet(loadedParams.effects.reverb.wet)
       tempoHook.setBpm(loadedParams.tempo.bpm)
-      arpeggiatorHook.setEnabled(loadedParams.arpeggiator.enabled)
+      setArpEnabled(loadedParams.arpeggiator.enabled)
       arpeggiatorHook.setPattern(loadedParams.arpeggiator.pattern)
       arpeggiatorHook.setRate(loadedParams.arpeggiator.rate)
       arpeggiatorHook.setOctaves(loadedParams.arpeggiator.octaves)
     },
-    [audioEngine, tempoHook, arpeggiatorHook]
+    [audioEngine, tempoHook, arpeggiatorHook, setArpEnabled]
   )
 
   const setVolume = useCallback((v: number) => {
@@ -169,53 +186,33 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
     audioEngine.setVolume(v)
   }, [audioEngine])
 
-  const setAttack = useCallback((v: number) => {
-    setParams((p) => ({ ...p, master: { ...p.master, attack: v } }))
-    audioEngine.setAttack(v)
-  }, [audioEngine])
-
-  const setRelease = useCallback((v: number) => {
-    setParams((p) => ({ ...p, master: { ...p.master, release: v } }))
-    audioEngine.setRelease(v)
-  }, [audioEngine])
-
-  const setWaveform = useCallback((v: WaveformType) => {
-    setParams((p) => ({
-      ...p,
-      master: { ...p.master, waveform: v },
-      oscillator: { ...p.oscillator, waveform: v }
-    }))
-    audioEngine.setWaveform(v)
-  }, [audioEngine])
-
   const setOctave = useCallback((v: number) => {
     setParams((p) => ({ ...p, master: { ...p.master, octave: v } }))
-    audioEngine.setOctave(v)
-  }, [audioEngine])
+  }, [])
 
   const setMonoMode = useCallback((v: boolean) => {
     setParams((p) => ({ ...p, master: { ...p.master, mono: v } }))
     audioEngine.setMonoMode(v)
   }, [audioEngine])
 
-  const setSubOscLevel = useCallback((v: number) => {
-    setParams((p) => ({ ...p, oscillator: { ...p.oscillator, subOscLevel: v } }))
-    audioEngine.setSubOscLevel(v)
+  const setOscillator = useCallback((changed: Partial<OscillatorParams>) => {
+    setParams((p) => ({ ...p, oscillator: { ...p.oscillator, ...changed } }))
+    audioEngine.setOscillator(changed)
   }, [audioEngine])
 
-  const setSubOscOctave = useCallback((v: -1 | -2) => {
-    setParams((p) => ({ ...p, oscillator: { ...p.oscillator, subOscOctave: v } }))
-    audioEngine.setSubOscOctave(v)
+  const setFilter = useCallback((changed: Partial<FilterParams>) => {
+    setParams((p) => ({ ...p, filter: { ...p.filter, ...changed } }))
+    audioEngine.setFilter(changed)
   }, [audioEngine])
 
-  const setNoiseLevel = useCallback((v: number) => {
-    setParams((p) => ({ ...p, oscillator: { ...p.oscillator, noiseLevel: v } }))
-    audioEngine.setNoiseLevel(v)
+  const setAmpEnvelope = useCallback((changed: Partial<EnvelopeParams>) => {
+    setParams((p) => ({ ...p, ampEnvelope: { ...p.ampEnvelope, ...changed } }))
+    audioEngine.setAmpEnvelope(changed)
   }, [audioEngine])
 
-  const setNoiseType = useCallback((v: NoiseType) => {
-    setParams((p) => ({ ...p, oscillator: { ...p.oscillator, noiseType: v } }))
-    audioEngine.setNoiseType(v)
+  const setFilterEnvelope = useCallback((changed: Partial<FilterEnvelopeParams>) => {
+    setParams((p) => ({ ...p, filterEnvelope: { ...p.filterEnvelope, ...changed } }))
+    audioEngine.setFilterEnvelope(changed)
   }, [audioEngine])
 
   const setGlideEnabled = useCallback((v: boolean) => {
@@ -253,24 +250,14 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
     audioEngine.setLFOWaveform(v)
   }, [audioEngine])
 
-  const setModRouting = useCallback((target: ModulationTarget, amount: number, enabled: boolean) => {
+  const setModRouting = useCallback((target: ModulationTarget, amount: number) => {
     setParams((prev) => ({
       ...prev,
       modRouting: prev.modRouting.map((r) =>
-        r.target === target ? { ...r, amount, enabled } : r
+        r.target === target ? { ...r, amount } : r
       ),
     }))
-    audioEngine.setModRouting(target, amount, enabled)
-  }, [audioEngine])
-
-  const setLowpassFrequency = useCallback((v: number) => {
-    setParams((p) => ({ ...p, effects: { ...p.effects, lowpass: { ...p.effects.lowpass, frequency: v } } }))
-    audioEngine.setLowpassFrequency(v)
-  }, [audioEngine])
-
-  const setLowpassQ = useCallback((v: number) => {
-    setParams((p) => ({ ...p, effects: { ...p.effects, lowpass: { ...p.effects.lowpass, Q: v } } }))
-    audioEngine.setLowpassQ(v)
+    audioEngine.setModRouting(target, amount)
   }, [audioEngine])
 
   const setHighpassFrequency = useCallback((v: number) => {
@@ -281,31 +268,6 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
   const setHighpassQ = useCallback((v: number) => {
     setParams((p) => ({ ...p, effects: { ...p.effects, highpass: { ...p.effects.highpass, Q: v } } }))
     audioEngine.setHighpassQ(v)
-  }, [audioEngine])
-
-  const setFilterEnvAttack = useCallback((v: number) => {
-    setParams((p) => ({ ...p, filterEnvelope: { ...p.filterEnvelope, attack: v } }))
-    audioEngine.setFilterEnvAttack(v)
-  }, [audioEngine])
-
-  const setFilterEnvDecay = useCallback((v: number) => {
-    setParams((p) => ({ ...p, filterEnvelope: { ...p.filterEnvelope, decay: v } }))
-    audioEngine.setFilterEnvDecay(v)
-  }, [audioEngine])
-
-  const setFilterEnvSustain = useCallback((v: number) => {
-    setParams((p) => ({ ...p, filterEnvelope: { ...p.filterEnvelope, sustain: v } }))
-    audioEngine.setFilterEnvSustain(v)
-  }, [audioEngine])
-
-  const setFilterEnvRelease = useCallback((v: number) => {
-    setParams((p) => ({ ...p, filterEnvelope: { ...p.filterEnvelope, release: v } }))
-    audioEngine.setFilterEnvRelease(v)
-  }, [audioEngine])
-
-  const setFilterEnvAmount = useCallback((v: number) => {
-    setParams((p) => ({ ...p, filterEnvelope: { ...p.filterEnvelope, amount: v } }))
-    audioEngine.setFilterEnvAmount(v)
   }, [audioEngine])
 
   const setDistortionAmount = useCallback((v: number) => {
@@ -377,11 +339,6 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
     setParams((p) => ({ ...p, tempo: { ...p.tempo, bpm: v } }))
     tempoHook.setBpm(v)
   }, [tempoHook])
-
-  const setArpEnabled = useCallback((v: boolean) => {
-    arpeggiatorHook.setEnabled(v)
-    if (!v) arpeggiatorHook.clearNotes()
-  }, [arpeggiatorHook])
 
   const setArpPattern = useCallback((v: ArpPattern) => {
     arpeggiatorHook.setPattern(v)
@@ -458,21 +415,16 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
 
   const actionsValue = useMemo<SynthActionsContextValue>(() => ({
     initializeAudio: audioEngine.initializeAudio,
-    playNote,
-    stopNote,
     handleNoteOn,
     handleNoteOff,
     handleOctaveChange,
     setVolume,
-    setAttack,
-    setRelease,
-    setWaveform,
     setOctave,
     setMonoMode,
-    setSubOscLevel,
-    setSubOscOctave,
-    setNoiseLevel,
-    setNoiseType,
+    setOscillator,
+    setFilter,
+    setAmpEnvelope,
+    setFilterEnvelope,
     setGlideEnabled,
     setGlideTime,
     setPitchBend,
@@ -481,15 +433,8 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
     setLFODepth,
     setLFOWaveform,
     setModRouting,
-    setLowpassFrequency,
-    setLowpassQ,
     setHighpassFrequency,
     setHighpassQ,
-    setFilterEnvAttack,
-    setFilterEnvDecay,
-    setFilterEnvSustain,
-    setFilterEnvRelease,
-    setFilterEnvAmount,
     setDistortionAmount,
     setDistortionWet,
     setChorusRate,
@@ -506,6 +451,7 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
     getMeterLevel: audioEngine.getMeterLevel,
     getWaveformData: audioEngine.getWaveformData,
     getFFTData: audioEngine.getFFTData,
+    getEnvelopePosition: audioEngine.getEnvelopePosition,
     setBpm,
     tapTempo: tempoHook.tapTempo,
     toggleTransport: tempoHook.toggleTransport,
@@ -529,21 +475,17 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
     audioEngine.getMeterLevel,
     audioEngine.getWaveformData,
     audioEngine.getFFTData,
-    playNote,
-    stopNote,
+    audioEngine.getEnvelopePosition,
     handleNoteOn,
     handleNoteOff,
     handleOctaveChange,
     setVolume,
-    setAttack,
-    setRelease,
-    setWaveform,
     setOctave,
     setMonoMode,
-    setSubOscLevel,
-    setSubOscOctave,
-    setNoiseLevel,
-    setNoiseType,
+    setOscillator,
+    setFilter,
+    setAmpEnvelope,
+    setFilterEnvelope,
     setGlideEnabled,
     setGlideTime,
     setPitchBend,
@@ -552,15 +494,8 @@ export function SynthProvider({ children, getFrequency }: SynthProviderProps) {
     setLFODepth,
     setLFOWaveform,
     setModRouting,
-    setLowpassFrequency,
-    setLowpassQ,
     setHighpassFrequency,
     setHighpassQ,
-    setFilterEnvAttack,
-    setFilterEnvDecay,
-    setFilterEnvSustain,
-    setFilterEnvRelease,
-    setFilterEnvAmount,
     setDistortionAmount,
     setDistortionWet,
     setChorusRate,

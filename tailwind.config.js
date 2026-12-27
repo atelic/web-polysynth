@@ -13,7 +13,7 @@ export default {
           'border-light': '#6e6757',
           text: '#eee6d2',
           'text-dim': '#b6ad98',
-          'text-muted': '#777061',
+          'text-muted': '#978e7b',
           'text-secondary': '#b6ad98',
           accent: '#d78a37',
           'accent-hover': '#edaa57',

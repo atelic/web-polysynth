@@ -1,5 +1,7 @@
 import { memo } from 'react'
-import { Knob, ToggleButton, SegmentedSelector } from '../Controls'
+import { ModulePanel } from '../Layout/ModulePanel'
+import { formatFrequency, formatPercent } from '../../utils'
+import { Knob, SegmentedSelector } from '../Controls'
 import {
   LFOWaveform,
   LFOParams,
@@ -14,7 +16,7 @@ interface LFOModuleProps {
   onRateChange: (rate: number) => void
   onDepthChange: (depth: number) => void
   onWaveformChange: (waveform: LFOWaveform) => void
-  onRoutingChange: (target: ModulationTarget, amount: number, enabled: boolean) => void
+  onRoutingChange: (target: ModulationTarget, amount: number) => void
   className?: string
 }
 
@@ -23,6 +25,23 @@ const LFO_WAVEFORM_OPTIONS: { value: LFOWaveform; label: string }[] = [
   { value: 'triangle', label: 'TRI' },
   { value: 'square', label: 'SQR' },
   { value: 'sawtooth', label: 'SAW' },
+]
+
+const TARGETS: { target: ModulationTarget; label: string; name: string; hint: string }[] = [
+  {
+    target: 'filterCutoff',
+    label: 'Filter',
+    name: 'LFO to filter',
+    hint: 'Moves the filter cutoff.',
+  },
+  { target: 'pitch', label: 'Pitch', name: 'LFO to pitch', hint: 'Vibrato.' },
+  {
+    target: 'pulseWidth',
+    label: 'Width',
+    name: 'LFO to pulse width',
+    hint: 'Moves the pulse width of square waves.',
+  },
+  { target: 'amplitude', label: 'Amp', name: 'LFO to amp', hint: 'Tremolo.' },
 ]
 
 export const LFOModule = memo(function LFOModule({
@@ -34,69 +53,58 @@ export const LFOModule = memo(function LFOModule({
   onRoutingChange,
   className = '',
 }: LFOModuleProps) {
-  const routing = modRouting.find((route) => route.target === 'filterCutoff')
-  const amount = routing?.amount ?? 0
-  const enabled = routing?.enabled ?? false
-
   return (
-    <div className={`bg-ableton-surface rounded-lg p-3 ${className}`}>
-      <h3 className="text-xs font-semibold text-ableton-text-secondary uppercase tracking-wider mb-4">
-        LFO
-      </h3>
+    <ModulePanel title="LFO" className={className}>
+      <div className="lfo-shape">
+        <SegmentedSelector
+          label="Waveform"
+          value={lfoParams.waveform}
+          options={LFO_WAVEFORM_OPTIONS}
+          onChange={onWaveformChange}
+        />
+        <Knob
+          label="Rate"
+          name="LFO rate"
+          value={lfoParams.rate}
+          min={0.1}
+          max={20}
+          scale="log"
+          onChange={onRateChange}
+          size="sm"
+          displayValue={formatFrequency}
+          defaultValue={DEFAULT_LFO_PARAMS.rate}
+        />
+        <Knob
+          label="Depth"
+          name="LFO depth"
+          hint="Scales all four amounts below."
+          value={lfoParams.depth}
+          min={0}
+          max={1}
+          onChange={onDepthChange}
+          size="sm"
+          displayValue={formatPercent}
+          defaultValue={DEFAULT_LFO_PARAMS.depth}
+        />
+      </div>
 
-      <div className="lfo-controls">
-        {/* Main LFO controls */}
-        <div className="flex items-center justify-center gap-4">
+      <div className="control-row control-row--4">
+        {TARGETS.map(({ target, label, name, hint }) => (
           <Knob
-            label="Rate"
-            value={lfoParams.rate}
-            min={0.1}
-            max={20}
-            onChange={onRateChange}
-            size="sm"
-            displayValue={(v: number) => `${v.toFixed(1)} Hz`}
-            defaultValue={DEFAULT_LFO_PARAMS.rate}
-          />
-          <Knob
-            label="Depth"
-            value={lfoParams.depth}
+            key={target}
+            label={label}
+            name={name}
+            hint={hint}
+            value={modRouting.find((route) => route.target === target)?.amount ?? 0}
             min={0}
             max={1}
-            onChange={onDepthChange}
+            onChange={(value) => onRoutingChange(target, value)}
             size="sm"
-            defaultValue={DEFAULT_LFO_PARAMS.depth}
-          />
-          <Knob
-            label="Amount"
-            value={amount}
-            min={0}
-            max={1}
-            onChange={(value) => onRoutingChange('filterCutoff', value, enabled)}
-            size="sm"
+            displayValue={formatPercent}
             defaultValue={0}
           />
-        </div>
-
-        {/* Waveform selector */}
-        <div className="flex justify-center">
-          <SegmentedSelector
-            label="Waveform"
-            value={lfoParams.waveform}
-            options={LFO_WAVEFORM_OPTIONS}
-            onChange={onWaveformChange}
-            size="sm"
-          />
-        </div>
-
-        <div className="flex justify-center">
-          <ToggleButton
-            label="To filter"
-            value={enabled}
-            onChange={(value) => onRoutingChange('filterCutoff', amount, value)}
-            size="sm"
-          />
-        </div>
+        ))}
       </div>
-    </div>
+    </ModulePanel>
   )
 })

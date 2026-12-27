@@ -1,4 +1,6 @@
 import { memo } from 'react'
+import { ModulePanel } from '../Layout/ModulePanel'
+import { formatFrequency, formatMix, formatPercent } from '../../utils'
 import { Knob } from '../Controls'
 import { PhaserParams, DEFAULT_PHASER_PARAMS } from '../../types/synth.types'
 
@@ -18,12 +20,13 @@ export const PhaserModule = memo(function PhaserModule({
   className = '',
 }: PhaserModuleProps) {
   return (
-    <div className={`bg-ableton-surface rounded-lg p-3 ${className}`}>
-      <h3 className="text-xs font-semibold text-ableton-text-secondary uppercase tracking-wider mb-4">
-        Phaser
-      </h3>
-
-      <div className="flex items-center justify-center gap-3">
+    <ModulePanel
+      title="Phaser"
+      className={className}
+      panelId="phaser"
+      summary={formatMix(params.wet)}
+    >
+      <div className="control-row control-row--3">
         <Knob
           label="Rate"
           value={params.rate}
@@ -31,7 +34,7 @@ export const PhaserModule = memo(function PhaserModule({
           max={10}
           onChange={onRateChange}
           size="sm"
-          displayValue={(v: number) => `${v.toFixed(1)} Hz`}
+          displayValue={formatFrequency}
           defaultValue={DEFAULT_PHASER_PARAMS.rate}
         />
         <Knob
@@ -41,6 +44,7 @@ export const PhaserModule = memo(function PhaserModule({
           max={1}
           onChange={onDepthChange}
           size="sm"
+          displayValue={formatPercent}
           defaultValue={DEFAULT_PHASER_PARAMS.depth}
         />
         <Knob
@@ -50,9 +54,10 @@ export const PhaserModule = memo(function PhaserModule({
           max={1}
           onChange={onWetChange}
           size="sm"
+          displayValue={formatPercent}
           defaultValue={DEFAULT_PHASER_PARAMS.wet}
         />
       </div>
-    </div>
+    </ModulePanel>
   )
 })

@@ -1,7 +1,9 @@
 export type WaveformType = 'sine' | 'square' | 'triangle' | 'sawtooth'
 export type LFOWaveform = 'sine' | 'triangle' | 'square' | 'sawtooth'
 export type NoiseType = 'white' | 'pink'
-export type ModulationTarget = 'filterCutoff'
+export type ModulationTarget = 'filterCutoff' | 'pitch' | 'pulseWidth' | 'amplitude'
+export type FilterType = 'lowpass' | 'bandpass' | 'highpass' | 'notch'
+export type FilterSlope = 12 | 24
 export type ArpPattern = 'up' | 'down' | 'upDown' | 'random'
 export type ArpRate = '1/4' | '1/8' | '1/16' | '1/32'
 export type PresetCategory = 'bass' | 'lead' | 'pad' | 'fx' | 'user'
@@ -16,10 +18,6 @@ export interface KeyConfig {
 }
 
 export interface EffectParams {
-  lowpass: {
-    frequency: number
-    Q: number
-  }
   highpass: {
     frequency: number
     Q: number
@@ -41,9 +39,6 @@ export interface EffectParams {
 
 export interface MasterParams {
   volume: number
-  attack: number
-  release: number
-  waveform: WaveformType
   octave: number
   mono: boolean
 }
@@ -57,13 +52,21 @@ export interface LFOParams {
 
 export interface ModulationRouting {
   target: ModulationTarget
-  amount: number // -1 to 1
-  enabled: boolean
+  amount: number // 0-1, scaled by the LFO depth
 }
 
 // Oscillator Parameters
 export interface OscillatorParams {
   waveform: WaveformType
+  level: number // 0-1
+  pulseWidth: number // 0.05-0.95, the duty cycle of square waves
+  osc2Waveform: WaveformType
+  osc2Level: number // 0-1
+  osc2Semitones: number // -24 to 24
+  osc2Cents: number // -50 to 50
+  unisonVoices: number // 1-16 copies of each oscillator, where 1 is off
+  unisonDetune: number // 0-50, how far the outer copies are detuned, in cents
+  unisonSpread: number // 0-1, stereo width
   subOscLevel: number // 0-1
   subOscOctave: -1 | -2
   noiseLevel: number // 0-1
@@ -82,13 +85,25 @@ export interface PitchBendParams {
   range: number // semitones (default 2)
 }
 
-// Filter Envelope
-export interface FilterEnvelopeParams {
-  attack: number
-  decay: number
-  sustain: number
-  release: number
-  amount: number // 0-1 envelope modulation depth
+// Main filter, one per voice
+export interface FilterParams {
+  type: FilterType
+  slope: FilterSlope
+  frequency: number
+  Q: number
+  keyTracking: number // 0-1, how far the cutoff follows the note
+}
+
+export interface EnvelopeParams {
+  attack: number // seconds
+  decay: number // seconds
+  sustain: number // 0-1
+  release: number // seconds
+}
+
+export interface FilterEnvelopeParams extends EnvelopeParams {
+  amount: number // -1 to 1, cutoff modulation depth
+  pitchAmount: number // -1 to 1, pitch modulation depth
 }
 
 // Additional Effects
@@ -126,12 +141,16 @@ export interface Preset {
 }
 
 export interface SynthPresetParams {
+  /** Missing in presets saved before the filter and envelopes moved into each voice */
+  version: 2
   master: MasterParams
   effects: EffectParams
   oscillator: OscillatorParams
   lfo: LFOParams
   modRouting: ModulationRouting[]
   glide: GlideParams
+  filter: FilterParams
+  ampEnvelope: EnvelopeParams
   filterEnvelope: FilterEnvelopeParams
   chorus: ChorusParams
   phaser: PhaserParams
@@ -142,18 +161,11 @@ export interface SynthPresetParams {
 
 export const DEFAULT_MASTER_PARAMS: MasterParams = {
   volume: -12,
-  attack: 0.01,
-  release: 0.3,
-  waveform: 'sawtooth',
   octave: 3,
   mono: false,
 }
 
 export const DEFAULT_EFFECT_PARAMS: EffectParams = {
-  lowpass: {
-    frequency: 20000,
-    Q: 1,
-  },
   highpass: {
     frequency: 20,
     Q: 1,
@@ -180,11 +192,23 @@ export const DEFAULT_LFO_PARAMS: LFOParams = {
 }
 
 export const DEFAULT_MOD_ROUTING: ModulationRouting[] = [
-  { target: 'filterCutoff', amount: 0, enabled: false },
+  { target: 'filterCutoff', amount: 0 },
+  { target: 'pitch', amount: 0 },
+  { target: 'pulseWidth', amount: 0 },
+  { target: 'amplitude', amount: 0 },
 ]
 
 export const DEFAULT_OSCILLATOR_PARAMS: OscillatorParams = {
   waveform: 'sawtooth',
+  level: 1,
+  pulseWidth: 0.5,
+  osc2Waveform: 'sawtooth',
+  osc2Level: 0,
+  osc2Semitones: 0,
+  osc2Cents: 0,
+  unisonVoices: 1,
+  unisonDetune: 15,
+  unisonSpread: 0.6,
   subOscLevel: 0,
   subOscOctave: -1,
   noiseLevel: 0,
@@ -201,12 +225,28 @@ export const DEFAULT_PITCH_BEND_PARAMS: PitchBendParams = {
   range: 2,
 }
 
+export const DEFAULT_FILTER_PARAMS: FilterParams = {
+  type: 'lowpass',
+  slope: 12,
+  frequency: 20000,
+  Q: 1,
+  keyTracking: 0,
+}
+
+export const DEFAULT_AMP_ENVELOPE_PARAMS: EnvelopeParams = {
+  attack: 0.01,
+  decay: 0.1,
+  sustain: 0.9,
+  release: 0.3,
+}
+
 export const DEFAULT_FILTER_ENVELOPE_PARAMS: FilterEnvelopeParams = {
   attack: 0.01,
   decay: 0.2,
   sustain: 0.5,
   release: 0.3,
   amount: 0,
+  pitchAmount: 0,
 }
 
 export const DEFAULT_CHORUS_PARAMS: ChorusParams = {

@@ -26,16 +26,16 @@ export function SpectrumAnalyzer({
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const { width } = entry.contentRect
-        const height = compact ? 40 : 80
+        const height = compact ? entry.contentRect.height : 80
         setDimensions({ width, height })
         if (canvasRef.current) {
-          canvasRef.current.width = width
-          canvasRef.current.height = height
+          canvasRef.current.width = width * window.devicePixelRatio
+          canvasRef.current.height = height * window.devicePixelRatio
         }
       }
     })
 
-    resizeObserver.observe(container)
+    resizeObserver.observe(compact && canvasRef.current ? canvasRef.current : container)
     return () => resizeObserver.disconnect()
   }, [compact])
 
@@ -49,6 +49,9 @@ export function SpectrumAnalyzer({
     const { width, height } = dimensions
     const data = getFFTData()
     const bufferLength = data.length
+
+    // Draw in CSS pixels, at the display's full resolution
+    ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0)
 
     // Clear canvas
     ctx.fillStyle = '#101611'
@@ -106,22 +109,22 @@ export function SpectrumAnalyzer({
     }
   }, [isActive, draw])
 
-  const paddingClass = compact ? 'p-1.5' : 'p-3'
+  if (compact) {
+    return (
+      <div ref={containerRef} className={`scope-screen ${className}`}>
+        <canvas ref={canvasRef} />
+      </div>
+    )
+  }
 
   return (
-    <div
-      ref={containerRef}
-      className={`rounded-lg bg-ableton-surface ${paddingClass} ${className}`}
-    >
-      {!compact && (
-        <h3 className="text-xs font-semibold text-ableton-text-secondary uppercase tracking-wider mb-2">
-          Spectrum
-        </h3>
-      )}
+    <div ref={containerRef} className={`rounded-lg bg-ableton-surface p-3 ${className}`}>
+      <h3 className="text-xs font-semibold text-ableton-text-secondary uppercase tracking-wider mb-2">
+        Spectrum
+      </h3>
       <canvas
         ref={canvasRef}
-        width={dimensions.width}
-        height={dimensions.height}
+        style={{ height: dimensions.height }}
         className="w-full rounded bg-ableton-bg shadow-[inset_0_0_0_1px_rgba(104,87,61,0.45)]"
       />
     </div>

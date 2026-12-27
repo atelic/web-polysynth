@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { ModulePanel } from '../Layout/ModulePanel'
 import { ToggleButton, SegmentedSelector } from '../Controls'
 import { ArpPattern, ArpRate, ArpeggiatorParams } from '../../types/synth.types'
 
@@ -31,6 +32,12 @@ const OCTAVE_OPTIONS: { value: 1 | 2 | 3; label: string }[] = [
   { value: 3, label: '3' },
 ]
 
+function arpSummary({ enabled, pattern, rate }: ArpeggiatorParams): string {
+  if (!enabled) return 'Off'
+  const label = PATTERN_OPTIONS.find((option) => option.value === pattern)?.label
+  return `${label} · ${rate}`
+}
+
 export const ArpeggiatorModule = memo(function ArpeggiatorModule({
   params,
   onEnabledChange,
@@ -40,50 +47,43 @@ export const ArpeggiatorModule = memo(function ArpeggiatorModule({
   className = '',
 }: ArpeggiatorModuleProps) {
   return (
-    <div className={`bg-ableton-surface rounded-lg p-3 ${className}`}>
-      <h3 className="text-xs font-semibold text-ableton-text-secondary uppercase tracking-wider mb-4">
-        Arpeggiator
-      </h3>
-
-      <div className="grid gap-3 xl:grid-cols-4 xl:items-start">
+    <ModulePanel
+      title="Arpeggiator"
+      className={className}
+      panelId="arpeggiator"
+      summary={arpSummary(params)}
+    >
+      <div className="arp-controls">
         {/* On/Off toggle */}
-        <div className="flex justify-center">
-          <ToggleButton label="Active" value={params.enabled} onChange={onEnabledChange} />
-        </div>
+        <ToggleButton label="Active" value={params.enabled} onChange={onEnabledChange} />
 
         {/* Pattern */}
-        <div className="flex justify-center">
-          <SegmentedSelector
-            label="Pattern"
-            value={params.pattern}
-            options={PATTERN_OPTIONS}
-            onChange={onPatternChange}
-            size="sm"
-          />
-        </div>
+        <SegmentedSelector
+          className="arp-pattern"
+          label="Pattern"
+          value={params.pattern}
+          options={PATTERN_OPTIONS}
+          onChange={onPatternChange}
+        />
 
         {/* Rate */}
-        <div className="flex justify-center">
-          <SegmentedSelector
-            label="Rate"
-            value={params.rate}
-            options={RATE_OPTIONS}
-            onChange={onRateChange}
-            size="sm"
-          />
-        </div>
+        <SegmentedSelector
+          className="arp-rate"
+          label="Rate"
+          value={params.rate}
+          options={RATE_OPTIONS}
+          onChange={onRateChange}
+        />
 
         {/* Octaves */}
-        <div className="flex justify-center">
-          <SegmentedSelector
-            label="Octaves"
-            value={params.octaves}
-            options={OCTAVE_OPTIONS}
-            onChange={onOctavesChange}
-            size="sm"
-          />
-        </div>
+        <SegmentedSelector
+          className="arp-octaves"
+          label="Octaves"
+          value={params.octaves}
+          options={OCTAVE_OPTIONS}
+          onChange={onOctavesChange}
+        />
       </div>
-    </div>
+    </ModulePanel>
   )
 })

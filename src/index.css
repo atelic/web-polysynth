@@ -75,12 +75,11 @@
   .synth-chassis::before,
   .synth-chassis::after {
     position: absolute;
-    top: 9rem;
-    bottom: 3.5rem;
-    width: 0.65rem;
-    border-radius: 3px;
+    top: 0;
+    bottom: 0;
+    width: 0.5rem;
     background: linear-gradient(90deg, #29170f, #76452a 48%, #321c12);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
     content: '';
   }
 
@@ -93,30 +92,29 @@
   }
 
   .synth-header {
-    @apply relative grid grid-cols-1 gap-3 border-x border-t border-[#48453b] bg-[#25241e] p-3 lg:grid-cols-[12rem_minmax(0,1.3fr)_minmax(0,1fr)] lg:items-stretch lg:p-3;
+    @apply relative grid grid-cols-1 gap-3 border-x border-t border-[#48453b] bg-[#25241e] p-3;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
 
   .synth-header::before,
-  .module-rack::before,
   .keybed-stage::before {
     position: absolute;
-    width: 6px;
-    height: 6px;
+    top: 4px;
+    left: 4px;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
     background: radial-gradient(circle at 35% 35%, #aca391, #4a463c 50%, #24231e 53%);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
     content: '';
-    left: 7px;
-    top: 7px;
   }
 
   .brand-block {
-    @apply flex min-w-0 flex-col justify-center border-b border-ableton-border pb-3 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-4;
+    @apply flex min-w-0 flex-col justify-center border-b border-ableton-border pb-3 pt-1;
   }
 
   .brand-title {
-    @apply whitespace-nowrap text-2xl font-normal leading-[0.9] tracking-[-0.035em] text-ableton-text sm:text-3xl;
+    @apply whitespace-nowrap text-3xl font-normal leading-none tracking-[-0.035em] text-ableton-text;
     font-family: 'Righteous', 'Arial Rounded MT Bold', sans-serif;
   }
 
@@ -124,24 +122,67 @@
     @apply ml-1 font-mono text-base font-medium tracking-[0.08em] text-ableton-orange;
   }
 
+  /* Small green displays in the header */
   .scope-cluster {
-    @apply grid min-w-0 grid-cols-[minmax(0,1fr)_6rem] gap-2 lg:col-start-3 lg:grid-cols-[6rem_minmax(0,1fr)_7rem] lg:pl-1;
+    @apply grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-2;
   }
 
-  .signal-readout {
-    @apply col-span-2 grid grid-cols-[auto_1fr_auto_auto] items-center gap-2 border border-[#405044] bg-[#101611] px-3 py-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[#94a681] lg:col-span-1 lg:grid-cols-[auto_1fr] lg:grid-rows-2;
+  .signal-readout,
+  .scope-screen,
+  .scope-meter {
+    @apply min-w-0 border border-[#405044] bg-[#101611];
     box-shadow:
       inset 0 0 14px rgba(2, 8, 4, 0.75),
       inset 0 0 0 1px rgba(164, 190, 140, 0.08);
   }
 
+  .signal-readout {
+    @apply flex items-center justify-between gap-2 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.1em] text-[#94a681];
+  }
+
+  .signal-readout__status {
+    @apply flex items-center gap-2;
+  }
+
+  .signal-readout__tempo {
+    @apply flex items-baseline gap-1.5;
+  }
+
   .signal-readout strong {
-    @apply text-xl font-normal leading-none text-[#c1d3a7] lg:col-start-1 lg:row-start-2;
+    @apply text-xl font-normal leading-none tracking-normal tabular-nums text-[#c1d3a7];
     text-shadow: 0 0 6px rgba(183, 198, 149, 0.18);
   }
 
   .signal-readout small {
-    @apply text-[8px] text-[#6f8062] lg:col-start-2 lg:row-start-2;
+    @apply text-[10px] text-[#8a9c78];
+  }
+
+  .scope-screen {
+    @apply relative hidden min-h-[3.25rem];
+  }
+
+  .scope-screen canvas {
+    position: absolute;
+    inset: 5px;
+    width: calc(100% - 10px);
+    height: calc(100% - 10px);
+  }
+
+  .scope-meter {
+    @apply flex items-center gap-2 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.1em] text-[#94a681];
+  }
+
+  .scope-meter__label {
+    display: none;
+  }
+
+  .scope-meter__bar {
+    @apply relative h-2.5 min-w-0 flex-1 overflow-hidden bg-ableton-bg;
+    box-shadow: inset 0 0 0 1px rgba(104, 87, 61, 0.6);
+  }
+
+  .scope-meter__value {
+    @apply w-9 shrink-0 text-right tracking-normal tabular-nums;
   }
 
   .status-dot {
@@ -160,88 +201,59 @@
     animation-duration: 0.72s;
   }
 
-  .preset-categories button {
-    min-height: 28px;
-  }
-
-  .scope-wave,
-  .scope-spectrum,
-  .scope-meter {
-    @apply min-w-0 rounded-sm border border-[#405044] bg-[#101611] p-1.5 shadow-none;
-  }
-
-  .scope-wave {
-    @apply col-span-1;
-  }
-  .scope-spectrum {
-    @apply hidden lg:block;
-  }
-  .scope-meter {
-    @apply col-span-1;
-  }
-
-  .scope-meter > .relative {
-    min-width: 0;
-  }
-
-  .scope-meter > span:last-child {
-    width: 2.25rem;
-    flex-shrink: 0;
-  }
-
   .preset-strip {
-    @apply min-w-0 lg:col-start-2 lg:row-start-1;
+    @apply min-w-0;
   }
 
-  .preset-strip > div {
-    @apply h-full rounded-none border border-[#405044] bg-[#101611] p-2 shadow-none;
+  .preset-manager {
+    @apply grid h-full content-center gap-2 border border-[#405044] bg-[#101611] p-2;
     box-shadow:
       inset 0 0 16px rgba(2, 8, 4, 0.72),
       inset 0 0 0 1px rgba(164, 190, 140, 0.06);
   }
 
-  .preset-strip .module-title {
-    @apply text-[#879678];
-  }
-
-  .preset-manager__body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
+  .preset-manager button {
+    @apply min-w-0 rounded-sm font-mono text-[10px] uppercase tracking-[0.08em] transition-colors;
   }
 
   .preset-categories {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 2px;
-    overflow: visible;
+    @apply grid grid-cols-6 gap-0.5 rounded-sm bg-ableton-bg p-1 ring-1 ring-[#405044];
   }
 
   .preset-categories button {
-    min-width: 0;
-    padding-inline: 6px;
+    @apply min-h-7 px-1;
   }
 
   .preset-select {
-    min-width: 0;
+    @apply w-full min-w-0 cursor-pointer appearance-none truncate rounded-sm border border-[#405044] bg-ableton-bg py-2 pl-3 pr-9 text-sm text-ableton-text;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23d78a37' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 12px 8px;
   }
+
   .preset-actions {
-    align-self: stretch;
+    @apply grid auto-cols-fr grid-flow-col gap-2;
   }
+
+  .preset-actions button {
+    @apply min-h-9 border border-[#405044] bg-[#1b211a] px-3 text-[#b7c695] hover:border-ableton-orange hover:bg-ableton-orange hover:text-ableton-bg;
+  }
+
+  .preset-actions .preset-delete {
+    @apply border-ableton-red/60 bg-ableton-red/20 text-[#d98a7b] hover:border-ableton-red hover:bg-ableton-red hover:text-ableton-bg;
+  }
+
   .preset-dialog::backdrop {
     background: #12120fcc;
   }
-  .preset-actions button {
-    min-width: 3.4rem;
-  }
 
   .mobile-panel-nav {
-    @apply relative grid grid-cols-4 border-x border-t border-ableton-border bg-[#1d1c18] p-1 lg:hidden;
+    @apply relative grid grid-cols-4 border-x border-t border-ableton-border bg-[#1d1c18] p-1;
   }
 
   .mobile-panel-nav button {
-    @apply min-h-10 border-r border-ableton-border px-1 font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-ableton-text-muted transition-all last:border-r-0;
+    @apply min-h-10 whitespace-nowrap border-r border-ableton-border px-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-ableton-text-muted transition-colors last:border-r-0;
   }
 
   .mobile-panel-nav button.is-active {
@@ -249,69 +261,196 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
   }
 
+  /* The 1px gaps show the rack's background, so every module gets one even divider */
   .module-rack {
-    @apply relative border border-ableton-border bg-ableton-surface;
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.028), transparent 7rem),
-      repeating-linear-gradient(
-        90deg,
-        transparent 0,
-        transparent 63px,
-        rgba(255, 255, 255, 0.008) 64px
-      ),
-      var(--panel);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.05),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.42);
+    @apply relative border border-ableton-border bg-ableton-border;
   }
 
   .instrument-bank {
     display: none;
   }
   .instrument-bank.is-active {
-    @apply grid grid-cols-1;
+    @apply grid grid-cols-1 gap-px;
   }
 
-  .module-panel,
-  .module-rack > div,
-  .instrument-bank > div {
-    @apply relative min-w-0 rounded-none border-0 border-b border-ableton-border bg-transparent p-3 shadow-none;
-    background: transparent;
-    box-shadow: none;
+  .module-panel {
+    @apply min-w-0 p-3;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 7rem), var(--panel);
   }
 
-  .module-title,
-  .module-rack h3 {
-    @apply mb-3 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-ableton-text;
+  .rack-master {
+    background: linear-gradient(rgba(215, 138, 55, 0.03), rgba(215, 138, 55, 0.03)), var(--panel);
   }
 
-  .module-title::before,
-  .module-rack h3::before {
+  .module-title {
+    @apply mb-3 flex items-center gap-2 whitespace-nowrap font-mono text-[11px] font-semibold uppercase leading-4 tracking-[0.12em] text-ableton-text;
+  }
+
+  .module-title::before {
     width: 12px;
     height: 2px;
+    flex-shrink: 0;
     background: var(--amber);
-    border-radius: 0;
-    box-shadow: none;
     content: '';
   }
 
-  .rack-filter {
-    background: rgba(255, 255, 255, 0.012) !important;
-  }
-  .rack-master {
-    background: rgba(215, 138, 55, 0.025) !important;
+  /* Minimizable panels swap the title's dash for an arrow, and the whole title is the button */
+  .module-title--toggle::before {
+    display: none;
   }
 
+  .module-title--toggle h3 {
+    @apply min-w-0;
+  }
+
+  .module-toggle {
+    @apply -my-1 flex w-full items-center gap-2 rounded-sm py-1 text-left uppercase tracking-[0.12em] transition-colors hover:text-ableton-orange;
+  }
+
+  .module-toggle__icon {
+    @apply h-2 w-3 shrink-0;
+    fill: none;
+    stroke: var(--amber);
+    stroke-width: 2;
+    transition: transform 180ms var(--spring);
+  }
+
+  .module-toggle__summary {
+    @apply ml-auto min-w-0 truncate whitespace-pre pl-1 text-right font-normal normal-case tracking-normal tabular-nums text-[#b7c695];
+  }
+
+  .module-panel.is-minimized {
+    @apply py-2.5;
+    background: var(--chassis);
+  }
+
+  .is-minimized .module-title {
+    margin-bottom: 0;
+  }
+
+  .is-minimized .module-title h3 {
+    flex: 1;
+  }
+
+  .is-minimized .module-toggle__icon {
+    transform: rotate(-90deg);
+  }
+
+  .module-title__extra {
+    @apply ml-2 min-w-0 flex-1;
+  }
+
+  /* Evenly spaced controls: one column per control, capped so they stay grouped */
+  .control-row {
+    @apply mx-auto grid items-start justify-items-center gap-x-2 gap-y-4;
+  }
+  .control-row--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 14rem;
+  }
+  .control-row--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 21rem;
+  }
+  .control-row--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 32rem;
+  }
+  .control-row--5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    max-width: 32rem;
+  }
+
+  .control-divider {
+    @apply mt-3 border-t border-ableton-border/60 pt-3;
+  }
+
+  .control-stack {
+    @apply flex flex-col items-center gap-3;
+  }
+
+  /* Every control uses the same caption, above the control */
+  .control-field,
   .knob-container {
-    @apply flex flex-col items-center gap-1.5;
+    @apply flex min-w-0 flex-col items-center gap-2;
+  }
+
+  .control-field__body {
+    @apply flex items-center;
   }
 
   .knob-label {
-    @apply font-mono text-[9px] font-semibold uppercase tracking-[0.13em] text-ableton-text-dim;
+    @apply whitespace-nowrap font-mono text-[10px] font-semibold uppercase leading-3 tracking-[0.08em] text-ableton-text-dim;
   }
 
   .knob-value {
-    @apply min-w-[3.2rem] whitespace-nowrap px-1 py-0.5 text-center font-mono text-[10px] tabular-nums text-[#b7c695];
+    @apply whitespace-nowrap text-center font-mono text-[11px] leading-4 tabular-nums text-[#b7c695];
+  }
+
+  .segmented {
+    @apply flex overflow-hidden rounded-sm bg-ableton-bg ring-1 ring-ableton-border-light/70;
+  }
+
+  .segmented button {
+    @apply flex min-w-0 flex-1 items-center justify-center border-r border-ableton-border px-2 last:border-r-0;
+  }
+
+  .toggle-button {
+    @apply w-11 border;
+  }
+
+  .segmented button,
+  .toggle-button,
+  .panel-button,
+  .step-button {
+    @apply min-h-7 whitespace-nowrap rounded-sm font-mono text-[11px] font-bold uppercase tracking-[0.04em] transition-colors;
+  }
+
+  .segmented button {
+    border-radius: 0;
+  }
+
+  .segmented button,
+  .toggle-button {
+    @apply bg-ableton-bg text-ableton-text-muted hover:bg-ableton-surface-light hover:text-ableton-text;
+  }
+
+  .toggle-button {
+    @apply border-ableton-border-light;
+  }
+
+  .segmented button[aria-pressed='true'],
+  .toggle-button[aria-pressed='true'],
+  .panel-button[aria-pressed='true'] {
+    @apply bg-ableton-orange text-ableton-bg;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+
+  .toggle-button[aria-pressed='true'],
+  .panel-button[aria-pressed='true'] {
+    @apply border-ableton-orange;
+  }
+
+  /* Keep keyboard focus visible inside the clipped selector */
+  .segmented button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .panel-button,
+  .step-button {
+    @apply border border-ableton-border bg-ableton-surface-light text-ableton-text-dim hover:border-ableton-orange hover:text-ableton-text;
+  }
+
+  .panel-button {
+    @apply min-h-8 px-2;
+  }
+
+  .step-button {
+    @apply w-7 text-sm leading-none disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  .stepper-value {
+    @apply w-7 text-center font-mono text-base leading-7 tabular-nums text-ableton-text;
   }
 
   .knob-control {
@@ -355,78 +494,186 @@
     content: '';
   }
 
-  .lfo-controls {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
-    align-items: center;
+  /* Envelopes: a display with draggable corners, and knobs for the same values */
+  .envelope-controls {
+    @apply grid items-stretch gap-4;
   }
-  .lfo-controls > :first-child {
+
+  .envelope-knobs {
+    @apply mx-auto grid w-full max-w-[32rem] auto-cols-fr grid-flow-col content-center justify-items-center gap-x-1;
+  }
+
+  .envelope-display {
+    @apply relative min-h-[5.75rem] min-w-0 border border-[#405044] bg-[#101611];
+    box-shadow:
+      inset 0 0 14px rgba(2, 8, 4, 0.75),
+      inset 0 0 0 1px rgba(164, 190, 140, 0.08);
+  }
+
+  .envelope-display svg {
+    @apply absolute inset-0 h-full w-full cursor-grab touch-none select-none overflow-hidden;
+  }
+  .envelope-display svg:active {
+    @apply cursor-grabbing;
+  }
+
+  .envelope-display text {
+    @apply pointer-events-none font-mono text-[10px] font-semibold;
+    fill: #94a681;
+    text-anchor: middle;
+  }
+
+  .envelope-display__grid {
+    fill: none;
+    stroke: #405044;
+    stroke-width: 1;
+    opacity: 0.6;
+  }
+  .envelope-display__fill {
+    fill: rgba(215, 138, 55, 0.14);
+  }
+  .envelope-display__line {
+    fill: none;
+    stroke: var(--amber);
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+  }
+  .envelope-display__handle {
+    fill: var(--display);
+    stroke: var(--amber-bright);
+    stroke-width: 1.75;
+  }
+  .envelope-display__handle.is-active {
+    fill: var(--amber-bright);
+  }
+  .envelope-display__dot {
+    @apply pointer-events-none;
+    fill: #eef6d6;
+    filter: drop-shadow(0 0 4px #c1d3a7);
+  }
+
+  /* Each sound source has its switch on top and its knobs below */
+  .sound-sources {
+    @apply grid grid-cols-2 gap-x-3 gap-y-5;
+  }
+  .sound-source {
+    @apply flex min-w-0 flex-col items-center gap-4;
+  }
+  .sound-source--unison {
     grid-column: 1 / -1;
   }
-
-  .rack-master > div {
-    @apply grid grid-cols-3 items-start gap-x-2 gap-y-5;
+  .sound-source .segmented button,
+  .lfo-shape .segmented button {
+    @apply px-1.5;
+  }
+  .sound-source__knobs {
+    @apply flex justify-center gap-3;
   }
 
-  .rack-distortion > div,
-  .rack-reverb > div {
-    @apply grid grid-cols-2 justify-items-center gap-3;
+  .switch-row {
+    @apply mx-auto mb-4 flex max-w-[32rem] items-start justify-between gap-3;
   }
 
-  .module-rack button {
-    min-height: 28px;
-    border-radius: 2px;
-    font-family: theme('fontFamily.mono');
-    letter-spacing: 0.08em;
-    transition:
-      transform 180ms var(--spring),
-      background-color 180ms var(--spring),
-      color 180ms var(--spring);
+  .lfo-shape {
+    @apply mx-auto mb-4 flex max-w-[32rem] items-start justify-between gap-2;
   }
 
-  .module-rack button:active {
-    transform: translateY(1px) scale(0.98);
+  .rack-pitch .control-row {
+    max-width: 15rem;
   }
 
-  .module-rack [class*='rounded-full'] {
-    border-radius: 999px;
-  }
-  .module-rack [class*='rounded']:not([class*='rounded-full']) {
-    border-radius: 2px;
+  .tempo-controls {
+    @apply flex items-center justify-center gap-8;
   }
 
-  .module-rack .text-xs,
-  .module-rack .text-sm {
-    font-family: theme('fontFamily.mono');
+  .tempo-buttons {
+    @apply grid w-32 grid-cols-2 gap-2;
+  }
+
+  .master-controls {
+    @apply mx-auto grid max-w-[24rem] grid-cols-3 items-start justify-items-center gap-x-2 gap-y-5;
+  }
+  /* Centre these on the knobs beside them */
+  .master-controls .control-field__body {
+    @apply min-h-10;
+  }
+
+  .arp-controls {
+    @apply grid grid-cols-2 items-start gap-x-3 gap-y-4;
+  }
+  .arp-controls .control-field {
+    @apply w-full;
+  }
+  .arp-controls .segmented {
+    @apply w-full;
+  }
+  .arp-pattern,
+  .arp-rate {
+    grid-column: 1 / -1;
+  }
+  .arp-octaves {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .rack-strip {
+    @apply flex items-center gap-6 border-x border-b border-ableton-border bg-[#201f1a] px-3 py-2;
+  }
+
+  .rack-strip__toggle {
+    @apply -my-1 hidden w-32 whitespace-nowrap rounded-sm py-1 text-right font-mono text-[10px] font-semibold uppercase leading-3 tracking-[0.08em] text-ableton-text-dim transition-colors hover:text-ableton-orange;
   }
 
   .signal-path {
-    @apply flex items-center border-x border-b border-ableton-border bg-[#201f1a] px-4 py-2 font-mono text-[8px] font-semibold uppercase tracking-[0.2em] text-ableton-text-muted;
+    @apply flex flex-1 items-center gap-2 font-mono text-[9px] font-semibold uppercase leading-3 tracking-[0.12em] text-ableton-text-muted sm:gap-3;
   }
 
   .signal-path i {
-    @apply mx-2 h-px flex-1 bg-ableton-border;
+    @apply relative h-px flex-1 bg-ableton-border;
   }
   .signal-path i::after {
-    content: '›';
-    @apply relative -top-[8px] float-right text-ableton-orange;
+    position: absolute;
+    top: -2px;
+    right: 0;
+    width: 5px;
+    height: 5px;
+    border-top: 1px solid var(--amber);
+    border-right: 1px solid var(--amber);
+    transform: rotate(45deg);
+    content: '';
   }
 
   .keybed-stage {
-    @apply relative border-x border-b border-ableton-border bg-[#1e1d19] p-2 pt-3 sm:p-3 sm:pt-4;
+    @apply relative border-x border-b border-ableton-border bg-[#1e1d19] p-3;
   }
 
-  .keybed-stage > div {
-    @apply rounded-none border-0 bg-transparent p-0 shadow-none;
+  .keybed {
+    @apply rounded-sm border border-[#514d42] bg-[#171713] p-1.5;
+    box-shadow: inset 0 1px 16px rgba(0, 0, 0, 0.28);
   }
 
-  .keybed-stage > div > div {
-    @apply rounded-sm border-[#514d42] bg-[#171713] p-1.5;
+  .keybed__keys {
+    @apply relative grid grid-cols-9 gap-0.5 sm:gap-1;
+  }
+
+  .keybed-hint {
+    @apply mt-3 flex flex-wrap justify-center gap-x-6 font-mono text-[10px] leading-4 text-ableton-text-muted;
   }
 
   .synth-footer {
-    @apply flex flex-wrap gap-2 justify-between border-x border-b border-ableton-border bg-[#1b1a17] px-3 py-2 font-mono text-[8px] uppercase tracking-[0.18em] text-ableton-text-muted;
+    @apply flex flex-wrap justify-center gap-x-6 gap-y-1 border-x border-b border-ableton-border bg-[#1b1a17] px-3 py-2 text-center font-mono text-[9px] uppercase leading-4 tracking-[0.1em] text-ableton-text-muted sm:justify-between;
+  }
+
+  .synth-footer__tips {
+    @apply flex flex-wrap justify-center gap-x-6;
+  }
+
+  /* No computer keyboard to play with on touch-only devices */
+  @media (hover: none) and (pointer: coarse) {
+    .keybed-hint,
+    .key-shortcut {
+      display: none;
+    }
   }
 
   .start-room {
@@ -494,36 +741,121 @@
     opacity: 0.72;
   }
 
+  @media (max-width: 479px) {
+    /* No room for four times beside the title */
+    .rack-amp-envelope .module-toggle__summary,
+    .rack-filter-envelope .module-toggle__summary {
+      display: none;
+    }
+    /* Too narrow for two oscillators, or for six knobs in a row */
+    .sound-source:nth-child(-n + 2) {
+      grid-column: 1 / -1;
+    }
+    .rack-filter-envelope .envelope-knobs {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      row-gap: 16px;
+    }
+  }
+
+  @media (max-width: 1279px) {
+    .instrument-bank.is-active {
+      animation: panel-in 260ms var(--spring) both;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .preset-manager {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .preset-categories {
+      grid-column: 1 / -1;
+    }
+
+    .envelope-controls {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .envelope-knobs {
+      width: auto;
+      grid-auto-columns: 3.375rem;
+      column-gap: 0;
+    }
+    .sound-sources {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .arp-controls {
+      grid-template-columns: auto minmax(0, 4fr) minmax(0, 4fr) minmax(0, 2fr);
+      gap: 16px;
+    }
+    .arp-controls > :nth-child(n) {
+      grid-column: auto;
+      grid-row: auto;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .scope-cluster {
+      grid-template-columns: 9.5rem minmax(0, 1fr) minmax(0, 1fr) 12rem;
+    }
+    .scope-screen,
+    .scope-meter__label {
+      display: block;
+    }
+  }
+
+  @media (min-width: 768px) and (max-width: 1279px) {
+    .instrument-bank.is-active {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .instrument-bank > * {
+      grid-column: span 3;
+    }
+    /* Full width first, so that pitch and master share the row below */
+    .bank-voice .rack-oscillator {
+      order: -1;
+    }
+    .bank-voice .rack-oscillator,
+    .bank-shape > *,
+    .bank-mod .rack-arpeggiator {
+      grid-column: 1 / -1;
+    }
+    .bank-fx .rack-phaser,
+    .bank-fx .rack-delay,
+    .bank-fx .rack-reverb {
+      grid-column: span 2;
+    }
+  }
+
   @media (min-width: 1280px) {
     .synth-header {
-      grid-template-columns: 12rem minmax(0, 1.3fr) minmax(0, 1fr);
+      grid-template-columns: auto minmax(0, 1.25fr) minmax(0, 1fr);
+    }
+
+    .brand-block {
+      @apply border-b-0 border-r px-2 py-0 pr-5;
     }
 
     .scope-cluster {
-      grid-template-columns: 6rem minmax(0, 1fr) minmax(0, 1fr);
-      align-items: stretch;
+      grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
     }
 
     .signal-readout {
-      grid-column: 1;
-      grid-row: 1;
+      @apply flex-col items-start justify-center;
     }
 
     .scope-meter {
       grid-column: 1 / -1;
-      grid-row: 2;
-      gap: 5px;
-      padding-inline: 8px;
     }
 
-    .scope-wave {
-      grid-column: 2;
-      grid-row: 1;
+    .mobile-panel-nav {
+      display: none;
     }
 
-    .scope-spectrum {
-      grid-column: 3;
-      grid-row: 1;
+    .rack-strip__toggle {
+      display: block;
     }
 
     .instrument-bank,
@@ -533,232 +865,125 @@
 
     .module-rack {
       display: grid;
-      grid-template-columns: repeat(18, minmax(0, 1fr));
-      grid-template-rows: auto auto auto;
-      grid-template-areas:
-        'pitch pitch pitch oscillator oscillator oscillator oscillator filter filter filter filter filter lfo lfo lfo lfo tempo tempo'
-        'master master master master master distortion distortion chorus chorus chorus phaser phaser phaser delay delay delay reverb reverb'
-        'arpeggiator arpeggiator arpeggiator arpeggiator arpeggiator arpeggiator arpeggiator arpeggiator arpeggiator arpeggiator arpeggiator arpeggiator arpeggiator arpeggiator arpeggiator arpeggiator arpeggiator arpeggiator';
+      gap: 1px;
+      grid-template-columns: repeat(36, minmax(0, 1fr));
     }
 
-    .module-rack > .instrument-bank > div {
-      @apply border-b-0 border-r border-ableton-border;
+    /* Each row of modules adds up to 36 columns */
+    .rack-pitch,
+    .rack-distortion,
+    .rack-reverb {
+      grid-column: span 5;
     }
-
-    .rack-pitch {
-      grid-area: pitch;
+    .rack-chorus,
+    .rack-phaser,
+    .rack-delay {
+      grid-column: span 6;
     }
+    .rack-filter,
+    .rack-lfo,
     .rack-master {
-      grid-area: master;
-      border-top: 1px solid var(--line) !important;
-    }
-    .rack-oscillator {
-      grid-area: oscillator;
-    }
-    .rack-filter {
-      grid-area: filter;
-    }
-    .rack-lfo {
-      grid-area: lfo;
+      grid-column: span 8;
     }
     .rack-tempo {
-      grid-area: tempo;
-      border-right: 0 !important;
+      grid-column: span 9;
+    }
+    .rack-oscillator,
+    .rack-amp-envelope {
+      grid-column: span 15;
+    }
+    .rack-filter-envelope {
+      grid-column: span 21;
     }
     .rack-arpeggiator {
-      grid-area: arpeggiator;
-      border-right: 0 !important;
-      border-top: 1px solid var(--line) !important;
+      grid-column: span 27;
+    }
+    .rack-pitch {
+      order: 1;
+    }
+    .rack-oscillator {
+      order: 2;
+    }
+    .rack-filter {
+      order: 3;
+    }
+    .rack-lfo {
+      order: 4;
+    }
+    .rack-amp-envelope {
+      order: 5;
+    }
+    .rack-filter-envelope {
+      order: 6;
+    }
+    .rack-master {
+      order: 7;
     }
     .rack-distortion {
-      grid-area: distortion;
-      border-top: 1px solid var(--line) !important;
+      order: 8;
     }
     .rack-chorus {
-      grid-area: chorus;
-      border-top: 1px solid var(--line) !important;
+      order: 9;
     }
     .rack-phaser {
-      grid-area: phaser;
-      border-top: 1px solid var(--line) !important;
+      order: 10;
     }
     .rack-delay {
-      grid-area: delay;
-      border-top: 1px solid var(--line) !important;
+      order: 11;
     }
     .rack-reverb {
-      grid-area: reverb;
-      border-top: 1px solid var(--line) !important;
+      order: 12;
     }
-
-    .rack-oscillator > .space-y-3 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: start;
-      gap: 12px;
+    .rack-tempo {
+      order: 13;
     }
-
-    .rack-oscillator > .space-y-3 > :not([hidden]) ~ :not([hidden]) {
-      margin-top: 0;
-    }
-
-    .rack-oscillator > .space-y-3 > :first-child {
-      grid-column: 1 / -1;
-    }
-
-    .rack-oscillator > .space-y-3 > div > .flex {
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .rack-oscillator > .space-y-3 > div {
-      min-width: 0;
-    }
-
-    .rack-pitch > div {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      align-items: start;
-      justify-items: center;
-      gap: 8px;
-    }
-
-    .rack-master > div {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 12px 8px;
-    }
-
     .rack-arpeggiator {
-      display: flex;
-      align-items: center;
-      gap: 24px;
+      order: 14;
     }
-    .rack-arpeggiator h3 {
+
+    .rack-tempo,
+    .rack-arpeggiator {
+      @apply flex items-center gap-8 py-3;
+    }
+    .rack-tempo .module-content,
+    .rack-arpeggiator .module-content {
+      @apply flex min-w-0 flex-1 items-center;
+    }
+    .rack-tempo .module-title,
+    .rack-arpeggiator .module-title {
       margin-bottom: 0;
     }
-    .rack-arpeggiator > div {
-      grid-template-columns: auto auto auto auto;
-      align-items: start;
-      gap: 24px;
+    .tempo-controls {
+      @apply flex-1 gap-4;
+    }
+    .rack-tempo.is-minimized,
+    .rack-arpeggiator.is-minimized {
+      @apply items-start py-2.5;
+    }
+    .is-minimized .module-title {
+      flex: 1;
+    }
+    .tempo-buttons {
+      @apply w-28;
+    }
+    .rack-tempo {
+      column-gap: 16px;
+    }
+    .arp-controls {
+      @apply flex-1 gap-6;
+    }
+    /* Five sources in one row */
+    .sound-source .segmented button {
+      @apply px-1;
+    }
+    .sound-source__knobs {
+      @apply gap-1.5;
     }
   }
 
-  @media (max-width: 1279px) {
-    .instrument-bank.is-active {
-      animation: panel-in 260ms var(--spring) both;
-    }
-    .scope-cluster {
-      @apply border-t border-ableton-border pt-3;
-    }
-
-    .rack-tempo > .space-y-3 {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 24px;
-    }
-    .rack-tempo > .space-y-3 > :not([hidden]) ~ :not([hidden]) {
-      margin-top: 0;
-    }
-
-    .mobile-panel-nav {
-      display: grid;
-    }
-
-    .synth-header {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .brand-block {
-      border-right: 0;
-      border-bottom: 1px solid var(--line);
-      padding-right: 0;
-      padding-bottom: 12px;
-    }
-
-    .preset-strip,
-    .scope-cluster {
-      grid-column: auto;
-      grid-row: auto;
-      padding-left: 0;
-    }
-  }
-
-  @media (max-width: 767px) {
-    .preset-select {
-      grid-column: 1 / -1;
-    }
-    .preset-actions {
-      grid-column: 1 / -1;
-    }
-    .scope-cluster {
-      grid-template-columns: minmax(0, 1fr) 6rem;
-      padding-top: 8px;
-    }
-    .signal-readout {
-      grid-column: 1;
-      gap: 6px;
-      padding: 8px;
-    }
-    .scope-wave {
-      display: none;
-    }
-    .scope-meter {
-      grid-column: 2;
-    }
-    .rack-oscillator > .space-y-3 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-    .rack-oscillator > .space-y-3 > :first-child {
-      grid-column: 1 / -1;
-    }
-    .rack-oscillator > .space-y-3 > :not([hidden]) ~ :not([hidden]) {
-      margin-top: 0;
-    }
-    .rack-oscillator > .space-y-3 > div > .flex {
-      flex-direction: column;
-      gap: 6px;
-    }
-    .rack-arpeggiator > div {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 768px) and (max-width: 1279px) {
-    .instrument-bank.is-active {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .instrument-bank.is-active > div {
-      border-right: 1px solid var(--line);
-    }
-
-    .bank-voice .rack-master,
-    .bank-shape .rack-filter,
-    .bank-mod .rack-arpeggiator,
-    .bank-fx .rack-reverb {
-      grid-column: 1 / -1;
-      border-right: 0;
-    }
-
-    .bank-voice .rack-oscillator,
-    .bank-mod .rack-tempo,
-    .bank-fx .rack-chorus,
-    .bank-fx .rack-delay {
-      border-right: 0;
-    }
-
-    .bank-voice .rack-master > div {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 16px;
-    }
-
-    .bank-mod .rack-arpeggiator > div {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 24px;
+  @media (min-width: 1440px) {
+    .sound-source__knobs {
+      @apply gap-2.5;
     }
   }
 

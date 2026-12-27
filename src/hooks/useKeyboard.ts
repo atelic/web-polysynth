@@ -16,8 +16,16 @@ export function useKeyboard({
 }: UseKeyboardOptions) {
   const activeKeysRef = useRef<Set<string>>(new Set())
 
+  const releaseAllKeys = useCallback(() => {
+    activeKeysRef.current.forEach((code) => onNoteOff(code))
+    activeKeysRef.current.clear()
+  }, [onNoteOff])
+
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
+      // macOS never sends keyup for keys that are let go while Cmd is down
+      if (e.key === 'Meta') releaseAllKeys()
+
       if (!enabled || e.repeat || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
       if (
         e.target instanceof HTMLElement &&
@@ -45,7 +53,7 @@ export function useKeyboard({
         onNoteOn(e.code)
       }
     },
-    [enabled, onNoteOn, onOctaveChange]
+    [enabled, onNoteOn, onOctaveChange, releaseAllKeys]
   )
 
   const handleKeyUp = useCallback(
@@ -59,27 +67,22 @@ export function useKeyboard({
     [enabled, onNoteOff]
   )
 
-  // Handle window blur to release all keys
-  const handleBlur = useCallback(() => {
-    activeKeysRef.current.forEach((code) => {
-      onNoteOff(code)
-    })
-    activeKeysRef.current.clear()
-  }, [onNoteOff])
-
   useEffect(() => {
     if (!enabled) return
 
     window.addEventListener('keydown', handleKeyDown)
     window.addEventListener('keyup', handleKeyUp)
-    window.addEventListener('blur', handleBlur)
+    // Key releases that happen in another window or tab never reach this one
+    window.addEventListener('blur', releaseAllKeys)
+    document.addEventListener('visibilitychange', releaseAllKeys)
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('keyup', handleKeyUp)
-      window.removeEventListener('blur', handleBlur)
+      window.removeEventListener('blur', releaseAllKeys)
+      document.removeEventListener('visibilitychange', releaseAllKeys)
     }
-  }, [enabled, handleKeyDown, handleKeyUp, handleBlur])
+  }, [enabled, handleKeyDown, handleKeyUp, releaseAllKeys])
 
   return {
     activeKeys: activeKeysRef.current,

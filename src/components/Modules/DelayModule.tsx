@@ -1,4 +1,6 @@
 import { memo } from 'react'
+import { ModulePanel } from '../Layout/ModulePanel'
+import { formatMix, formatPercent, formatTime } from '../../utils'
 import { Knob } from '../Controls'
 import { DEFAULT_EFFECT_PARAMS } from '../../types/synth.types'
 
@@ -22,32 +24,37 @@ export const DelayModule = memo(function DelayModule({
   className = '',
 }: DelayModuleProps) {
   return (
-    <div className={`module-panel ${className}`}>
-      <h3 className="module-title">Delay</h3>
-      <div className="mb-3 grid grid-cols-[1fr_0.7fr] gap-1.5">
-        <div className="h-1.5 rounded-full bg-ableton-bg shadow-[inset_0_0_0_1px_rgba(104,87,61,0.7)]">
-          <div
-            className="h-full rounded-full bg-ableton-accent"
-            style={{ width: `${Math.min(100, Math.max(8, time * 100))}%` }}
-          />
+    <ModulePanel
+      title="Delay"
+      className={className}
+      panelId="delay"
+      summary={formatMix(wet)}
+      titleExtra={
+        <div className="grid grid-cols-[1fr_0.7fr] gap-1.5" aria-hidden="true">
+          <div className="h-1 rounded-full bg-ableton-bg">
+            <div
+              className="h-full rounded-full bg-ableton-accent"
+              style={{ width: `${Math.min(100, Math.max(8, time * 100))}%` }}
+            />
+          </div>
+          <div className="h-1 rounded-full bg-ableton-bg">
+            <div
+              className="h-full rounded-full bg-ableton-green"
+              style={{ width: `${Math.round(feedback * 100)}%` }}
+            />
+          </div>
         </div>
-        <div className="h-1.5 rounded-full bg-ableton-bg shadow-[inset_0_0_0_1px_rgba(104,87,61,0.7)]">
-          <div
-            className="h-full rounded-full bg-ableton-green"
-            style={{ width: `${Math.round(feedback * 100)}%` }}
-          />
-        </div>
-      </div>
-      <div className="grid grid-cols-3 gap-2">
+      }
+    >
+      <div className="control-row control-row--3">
         <Knob
           value={time}
           min={0.01}
           max={1}
           onChange={onTimeChange}
           label="Time"
-          unit="s"
           size="sm"
-          displayValue={(v) => v.toFixed(2)}
+          displayValue={formatTime}
           defaultValue={DEFAULT_EFFECT_PARAMS.delay.time}
         />
         <Knob
@@ -57,7 +64,7 @@ export const DelayModule = memo(function DelayModule({
           onChange={onFeedbackChange}
           label="Fdbk"
           size="sm"
-          displayValue={(v) => `${Math.round(v * 100)}%`}
+          displayValue={formatPercent}
           defaultValue={DEFAULT_EFFECT_PARAMS.delay.feedback}
         />
         <Knob
@@ -67,10 +74,10 @@ export const DelayModule = memo(function DelayModule({
           onChange={onWetChange}
           label="Mix"
           size="sm"
-          displayValue={(v) => `${Math.round(v * 100)}%`}
+          displayValue={formatPercent}
           defaultValue={DEFAULT_EFFECT_PARAMS.delay.wet}
         />
       </div>
-    </div>
+    </ModulePanel>
   )
 })

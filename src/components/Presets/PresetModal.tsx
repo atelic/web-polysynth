@@ -50,7 +50,7 @@ export function PresetModal({
       }}
     >
       <div>
-        <h2 id="save-preset-title" className="mb-5 mt-2 text-lg font-semibold text-ableton-text">
+        <h2 id="save-preset-title" className="mb-5 text-lg font-semibold text-ableton-text">
           Store preset
         </h2>
 

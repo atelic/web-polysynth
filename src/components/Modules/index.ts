@@ -1,3 +1,4 @@
+export { EnvelopeModule } from './EnvelopeModule'
 export { MasterModule } from './MasterModule'
 export { FilterModule } from './FilterModule'
 export { ReverbModule } from './ReverbModule'

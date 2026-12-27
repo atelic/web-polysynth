@@ -59,87 +59,77 @@ export function PresetManager({
   }, [currentPresetId, isUserPreset, onDeletePreset])
 
   return (
-    <div className="preset-manager rounded-lg border border-ableton-border bg-ableton-surface p-3 shadow-module">
-      <div className="preset-manager__body grid gap-3 lg:grid-cols-[1fr_1.2fr_auto] lg:items-start">
-        {/* Category tabs */}
-        <div className="preset-categories flex gap-1 overflow-x-auto rounded bg-ableton-bg p-1 ring-1 ring-ableton-border-light/70">
+    <div className="preset-manager">
+      {/* Category tabs */}
+      <div className="preset-categories">
+        <button
+          className={`${
+            activeCategory === 'all'
+              ? 'bg-ableton-orange text-ableton-bg'
+              : 'text-ableton-text-secondary hover:bg-ableton-surface-light'
+          }`}
+          aria-pressed={activeCategory === 'all'}
+          onClick={() => setActiveCategory('all')}
+        >
+          All
+        </button>
+        {CATEGORIES.map((cat) => (
           <button
-            className={`rounded px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors ${
-              activeCategory === 'all'
+            key={cat.value}
+            className={`${
+              activeCategory === cat.value
                 ? 'bg-ableton-orange text-ableton-bg'
                 : 'text-ableton-text-secondary hover:bg-ableton-surface-light'
             }`}
-            aria-pressed={activeCategory === 'all'}
-            onClick={() => setActiveCategory('all')}
+            aria-pressed={activeCategory === cat.value}
+            onClick={() => setActiveCategory(cat.value)}
           >
-            All
+            {cat.label}
           </button>
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.value}
-              className={`rounded px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors ${
-                activeCategory === cat.value
-                  ? 'bg-ableton-orange text-ableton-bg'
-                  : 'text-ableton-text-secondary hover:bg-ableton-surface-light'
-              }`}
-              aria-pressed={activeCategory === cat.value}
-              onClick={() => setActiveCategory(cat.value)}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
+        ))}
+      </div>
 
-        <select
-          aria-label="Preset"
-          className="preset-select w-full border border-ableton-border bg-ableton-bg px-3 py-2 text-sm text-ableton-text"
-          value={currentPresetId ?? ''}
-          onChange={(event) => onLoadPreset(event.target.value)}
-        >
-          <option value="" disabled>
-            {filteredPresets.length ? 'Choose a preset' : 'No presets in this category'}
+      <select
+        aria-label="Preset"
+        className="preset-select"
+        value={currentPresetId ?? ''}
+        onChange={(event) => {
+          onLoadPreset(event.target.value)
+          // Hand the computer keyboard back to the synth
+          event.target.blur()
+        }}
+      >
+        <option value="" disabled>
+          {filteredPresets.length ? 'Choose a preset' : 'No presets in this category'}
+        </option>
+        {currentPreset && !filteredPresets.includes(currentPreset) && (
+          <option value={currentPreset.id} hidden>
+            {currentPreset.name}
           </option>
-          {currentPreset && !filteredPresets.includes(currentPreset) && (
-            <option value={currentPreset.id} hidden>
-              {currentPreset.name}
-            </option>
-          )}
-          {filteredPresets.map((preset) => (
-            <option key={preset.id} value={preset.id}>
-              {preset.name}
-            </option>
-          ))}
-        </select>
+        )}
+        {filteredPresets.map((preset) => (
+          <option key={preset.id} value={preset.id}>
+            {preset.name}
+          </option>
+        ))}
+      </select>
 
-        {/* Action buttons */}
-        <div className="preset-actions flex gap-2">
-          <button
-            className="flex-1 rounded bg-ableton-bg px-3 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ableton-text-secondary transition-colors hover:bg-ableton-orange hover:text-ableton-bg"
-            onClick={onInitPreset}
-          >
-            Init
+      {/* Action buttons */}
+      <div className="preset-actions">
+        <button type="button" onClick={onInitPreset}>
+          Init
+        </button>
+        <button type="button" onClick={onReset}>
+          Reset
+        </button>
+        <button type="button" onClick={() => setIsModalOpen(true)}>
+          Save
+        </button>
+        {currentPresetId && isUserPreset(currentPresetId) && (
+          <button type="button" className="preset-delete" onClick={handleDelete}>
+            Del
           </button>
-          <button
-            className="flex-1 rounded bg-ableton-bg px-3 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ableton-text-secondary transition-colors hover:bg-ableton-orange hover:text-ableton-bg"
-            onClick={onReset}
-          >
-            Reset
-          </button>
-          <button
-            className="flex-1 rounded bg-ableton-bg px-3 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ableton-text-secondary transition-colors hover:bg-ableton-orange hover:text-ableton-bg"
-            onClick={() => setIsModalOpen(true)}
-          >
-            Save
-          </button>
-          {currentPresetId && isUserPreset(currentPresetId) && (
-            <button
-              className="rounded bg-ableton-red/20 px-3 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ableton-red transition-colors hover:bg-ableton-red hover:text-ableton-bg"
-              onClick={handleDelete}
-            >
-              Del
-            </button>
-          )}
-        </div>
+        )}
       </div>
 
       {/* Save modal */}

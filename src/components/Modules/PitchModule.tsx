@@ -1,4 +1,6 @@
 import { memo } from 'react'
+import { ModulePanel } from '../Layout/ModulePanel'
+import { formatTime } from '../../utils'
 import { Knob, ToggleButton, PitchWheel } from '../Controls'
 import {
   GlideParams,
@@ -28,18 +30,14 @@ export const PitchModule = memo(function PitchModule({
   className = '',
 }: PitchModuleProps) {
   return (
-    <div className={`bg-ableton-surface rounded-lg p-3 ${className}`}>
-      <h3 className="text-xs font-semibold text-ableton-text-secondary uppercase tracking-wider mb-4">
-        Pitch
-      </h3>
-
-      <div className="flex items-start justify-center gap-4">
+    <ModulePanel title="Pitch" className={className}>
+      <div className="control-row control-row--3">
         {/* Pitch Bend Wheel */}
         <PitchWheel
           value={pitchBendValue}
           onChange={onPitchBendChange}
-          label="BEND"
-          height={84}
+          label="Bend"
+          height={132}
           springBack={true}
         />
         <Knob
@@ -49,18 +47,13 @@ export const PitchModule = memo(function PitchModule({
           max={12}
           onChange={onPitchBendRangeChange}
           size="sm"
-          displayValue={(v: number) => `${Math.round(v)} st`}
+          displayValue={(v: number) => `${Math.round(v)}st`}
           defaultValue={DEFAULT_PITCH_BEND_RANGE}
         />
 
         {/* Glide/Portamento */}
-        <div className="flex flex-col items-center gap-3">
-          <ToggleButton
-            label="Glide"
-            value={glideParams.enabled}
-            onChange={onGlideEnabledChange}
-            size="sm"
-          />
+        <div className="control-stack">
+          <ToggleButton label="Glide" value={glideParams.enabled} onChange={onGlideEnabledChange} />
           <Knob
             label="Time"
             value={glideParams.time}
@@ -68,11 +61,11 @@ export const PitchModule = memo(function PitchModule({
             max={2}
             onChange={onGlideTimeChange}
             size="sm"
-            displayValue={(v: number) => `${(v * 1000).toFixed(0)}ms`}
+            displayValue={formatTime}
             defaultValue={DEFAULT_GLIDE_PARAMS.time}
           />
         </div>
       </div>
-    </div>
+    </ModulePanel>
   )
 })

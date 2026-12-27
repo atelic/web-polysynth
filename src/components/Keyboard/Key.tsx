@@ -35,7 +35,7 @@ export function Key({ noteName, keyCode, isBlack, isActive, onNoteOn, onNoteOff 
         type="button"
         aria-label={`${noteName}, computer key ${keyLabel}`}
         className={`
-          pointer-events-auto absolute right-0 top-0 z-10 flex h-14 w-8 translate-x-1/2 flex-col items-center justify-end pb-1
+          pointer-events-auto absolute -right-px top-0 z-10 flex h-[60%] w-[56%] max-w-16 translate-x-1/2 sm:-right-0.5 flex-col items-center justify-end pb-1
           rounded-b transition-all duration-100 touch-none select-none
           ${
             isActive
@@ -44,7 +44,9 @@ export function Key({ noteName, keyCode, isBlack, isActive, onNoteOn, onNoteOff 
           }
           border border-ableton-border-light
         `}
+        onContextMenu={(event) => event.preventDefault()}
         onPointerDown={(event) => {
+          if (event.button !== 0) return
           event.currentTarget.setPointerCapture(event.pointerId)
           handleNoteOn()
         }}
@@ -53,7 +55,7 @@ export function Key({ noteName, keyCode, isBlack, isActive, onNoteOn, onNoteOff 
         onLostPointerCapture={handleNoteOff}
       >
         <span
-          className={`font-mono text-[10px] ${isActive ? 'text-ableton-bg' : 'text-ableton-text-muted'}`}
+          className={`key-shortcut font-mono text-[10px] ${isActive ? 'text-ableton-bg' : 'text-ableton-text-muted'}`}
         >
           {keyLabel}
         </span>
@@ -66,7 +68,7 @@ export function Key({ noteName, keyCode, isBlack, isActive, onNoteOn, onNoteOff 
       type="button"
       aria-label={`${noteName}, computer key ${keyLabel}`}
       className={`
-        flex h-full min-h-20 w-full flex-col items-center justify-end pb-2 md:min-h-24
+        flex h-24 w-full flex-col items-center justify-end pb-2 sm:h-28
         rounded-b transition-all duration-100 touch-none select-none
         ${
           isActive
@@ -75,7 +77,9 @@ export function Key({ noteName, keyCode, isBlack, isActive, onNoteOn, onNoteOff 
         }
         border border-[#9c875f] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]
       `}
+      onContextMenu={(event) => event.preventDefault()}
       onPointerDown={(event) => {
+        if (event.button !== 0) return
         event.currentTarget.setPointerCapture(event.pointerId)
         handleNoteOn()
       }}
@@ -89,7 +93,7 @@ export function Key({ noteName, keyCode, isBlack, isActive, onNoteOn, onNoteOff 
         {noteName}
       </span>
       <span
-        className={`font-mono text-[10px] ${isActive ? 'text-ableton-bg/70' : 'text-ableton-bg/45'}`}
+        className={`key-shortcut font-mono text-[10px] ${isActive ? 'text-ableton-bg/70' : 'text-ableton-bg/60'}`}
       >
         {keyLabel}
       </span>

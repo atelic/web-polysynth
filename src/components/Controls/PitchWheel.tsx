@@ -70,10 +70,11 @@ export function PitchWheel({
   )
 
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className="control-field">
+      <span className="knob-label">{label}</span>
       <div
         ref={trackRef}
-        className="relative w-8 touch-none cursor-pointer overflow-hidden rounded bg-ableton-surface"
+        className="relative w-8 touch-none cursor-pointer overflow-hidden rounded-sm bg-ableton-bg ring-1 ring-ableton-border-light/70"
         role="slider"
         tabIndex={0}
         aria-label={label}
@@ -99,7 +100,7 @@ export function PitchWheel({
         {/* Track marks */}
         <div className="absolute inset-0 flex flex-col justify-between py-1 pointer-events-none">
           {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="w-full h-px bg-ableton-bg opacity-50" />
+            <div key={i} className="w-full h-px bg-ableton-border opacity-50" />
           ))}
         </div>
         {/* Handle - clamp position to stay within bounds (6px handle half-height) */}
@@ -110,7 +111,6 @@ export function PitchWheel({
           style={{ bottom: `clamp(0px, calc(${handlePosition}% - 6px), calc(100% - 12px))` }}
         />
       </div>
-      <span className="text-xs text-ableton-text-secondary font-medium">{label}</span>
     </div>
   )
 }

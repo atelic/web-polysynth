@@ -1,7 +1,9 @@
 import {
   SynthPresetParams,
-  WaveformType,
-  NoiseType,
+  EnvelopeParams,
+  FilterEnvelopeParams,
+  FilterParams,
+  OscillatorParams,
   LFOWaveform,
   ModulationTarget,
   ArpPattern,
@@ -10,6 +12,9 @@ import {
   ArpeggiatorParams,
   Preset,
 } from '../types/synth.types'
+import { EnvelopePosition } from '../audio/VoiceEnvelope'
+
+export type EnvelopeName = 'ampEnvelope' | 'filterEnvelope'
 
 export interface SynthStateContextValue {
   params: SynthPresetParams
@@ -36,23 +41,20 @@ export interface SynthStateContextValue {
 export interface SynthActionsContextValue {
   initializeAudio: () => Promise<void>
 
-  playNote: (frequency: number) => void
-  stopNote: (frequency: number) => void
   handleNoteOn: (code: string) => void
   handleNoteOff: (code: string) => void
   handleOctaveChange: (direction: 'up' | 'down') => void
 
   setVolume: (value: number) => void
-  setAttack: (value: number) => void
-  setRelease: (value: number) => void
-  setWaveform: (waveform: WaveformType) => void
   setOctave: (octave: number) => void
   setMonoMode: (enabled: boolean) => void
 
-  setSubOscLevel: (level: number) => void
-  setSubOscOctave: (octave: -1 | -2) => void
-  setNoiseLevel: (level: number) => void
-  setNoiseType: (type: NoiseType) => void
+  /** These take only the values that changed */
+  setOscillator: (changed: Partial<OscillatorParams>) => void
+  setFilter: (changed: Partial<FilterParams>) => void
+  setAmpEnvelope: (changed: Partial<EnvelopeParams>) => void
+  setFilterEnvelope: (changed: Partial<FilterEnvelopeParams>) => void
+  getEnvelopePosition: (name: EnvelopeName) => EnvelopePosition | null
 
   setGlideEnabled: (enabled: boolean) => void
   setGlideTime: (time: number) => void
@@ -62,18 +64,10 @@ export interface SynthActionsContextValue {
   setLFORate: (rate: number) => void
   setLFODepth: (depth: number) => void
   setLFOWaveform: (waveform: LFOWaveform) => void
-  setModRouting: (target: ModulationTarget, amount: number, enabled: boolean) => void
+  setModRouting: (target: ModulationTarget, amount: number) => void
 
-  setLowpassFrequency: (frequency: number) => void
-  setLowpassQ: (q: number) => void
   setHighpassFrequency: (frequency: number) => void
   setHighpassQ: (q: number) => void
-
-  setFilterEnvAttack: (attack: number) => void
-  setFilterEnvDecay: (decay: number) => void
-  setFilterEnvSustain: (sustain: number) => void
-  setFilterEnvRelease: (release: number) => void
-  setFilterEnvAmount: (amount: number) => void
 
   setDistortionAmount: (amount: number) => void
   setDistortionWet: (wet: number) => void

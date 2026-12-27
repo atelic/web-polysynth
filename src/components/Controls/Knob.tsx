@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { AUDIO_CONSTANTS } from '../../constants/audio'
+import { KnobScale, fromPosition, toPosition } from '../../utils/scale'
 
 interface KnobProps {
   value: number
@@ -7,6 +8,11 @@ interface KnobProps {
   max: number
   onChange: (value: number) => void
   label: string
+  /** Full name for screen readers, when the label is short or used more than once */
+  name?: string
+  /** Explains the control in its tooltip */
+  hint?: string
+  scale?: KnobScale
   unit?: string
   size?: 'xs' | 'sm' | 'md' | 'lg'
   displayValue?: (value: number) => string
@@ -26,6 +32,9 @@ export function Knob({
   max,
   onChange,
   label,
+  name = label,
+  hint,
+  scale = 'linear',
   unit = '',
   size = 'md',
   displayValue,
@@ -33,10 +42,10 @@ export function Knob({
 }: KnobProps) {
   const [isDragging, setIsDragging] = useState(false)
   const dragStartY = useRef(0)
-  const dragStartValue = useRef(0)
+  const dragStartPosition = useRef(0)
   const activePointerId = useRef<number | null>(null)
 
-  const normalizedValue = (value - min) / (max - min)
+  const normalizedValue = Math.max(0, Math.min(1, toPosition(value, min, max, scale)))
   const rotation = normalizedValue * 270 - 135 // -135 to 135 degrees
 
   const handleDoubleClick = useCallback(() => {
@@ -52,22 +61,22 @@ export function Knob({
       activePointerId.current = e.pointerId
       setIsDragging(true)
       dragStartY.current = e.clientY
-      dragStartValue.current = value
+      dragStartPosition.current = normalizedValue
     },
-    [value]
+    [normalizedValue]
   )
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (!isDragging || e.pointerId !== activePointerId.current) return
       const deltaY = dragStartY.current - e.clientY
-      const range = max - min
       const fineMultiplier = e.shiftKey ? 0.2 : 1
-      const sensitivity = (range / AUDIO_CONSTANTS.KNOB_DRAG_SENSITIVITY_PX) * fineMultiplier
-      const newValue = Math.max(min, Math.min(max, dragStartValue.current + deltaY * sensitivity))
+      const moved = (deltaY / AUDIO_CONSTANTS.KNOB_DRAG_SENSITIVITY_PX) * fineMultiplier
+      const position = Math.max(0, Math.min(1, dragStartPosition.current + moved))
+      const newValue = fromPosition(position, min, max, scale)
       onChange(newValue)
     },
-    [isDragging, max, min, onChange]
+    [isDragging, max, min, onChange, scale]
   )
 
   const handlePointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
@@ -80,21 +89,22 @@ export function Knob({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
-      const range = max - min
-      const step = range / (e.shiftKey ? 500 : 100)
+      const step = e.shiftKey ? 1 / 500 : 1 / 100
+      const stepTo = (position: number) =>
+        fromPosition(Math.max(0, Math.min(1, position)), min, max, scale)
       let nextValue: number | null = null
 
-      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') nextValue = value + step
-      if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') nextValue = value - step
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') nextValue = stepTo(normalizedValue + step)
+      if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') nextValue = stepTo(normalizedValue - step)
       if (e.key === 'Home') nextValue = min
       if (e.key === 'End') nextValue = max
 
       if (nextValue !== null) {
         e.preventDefault()
-        onChange(Math.max(min, Math.min(max, nextValue)))
+        onChange(nextValue)
       }
     },
-    [max, min, onChange, value]
+    [max, min, normalizedValue, onChange, scale]
   )
 
   const cancelPointer = useCallback(() => {
@@ -111,7 +121,7 @@ export function Knob({
         className={`${sizeClasses[size].knob} knob-control relative cursor-grab select-none touch-none active:cursor-grabbing ${isDragging ? 'is-dragging' : ''}`}
         role="slider"
         tabIndex={0}
-        aria-label={label}
+        aria-label={name}
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={Number(value.toFixed(3))}
@@ -123,11 +133,13 @@ export function Knob({
         onLostPointerCapture={cancelPointer}
         onKeyDown={handleKeyDown}
         onDoubleClick={handleDoubleClick}
-        title={
-          defaultValue !== undefined
-            ? 'Drag vertically. Hold Shift for fine control. Double-click to reset.'
-            : 'Drag vertically. Hold Shift for fine control.'
-        }
+        title={[
+          hint,
+          'Drag vertically. Hold Shift for fine control.',
+          defaultValue !== undefined && 'Double-click to reset.',
+        ]
+          .filter(Boolean)
+          .join(' ')}
       >
         <div className="knob-ticks" aria-hidden="true">
           {Array.from({ length: 11 }, (_, index) => (

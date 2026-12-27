@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { ModulePanel } from '../Layout/ModulePanel'
 import { Knob } from '../Controls'
 import { DEFAULT_TEMPO_PARAMS } from '../../types/synth.types'
 
@@ -20,50 +21,40 @@ export const TempoModule = memo(function TempoModule({
   className = '',
 }: TempoModuleProps) {
   return (
-    <div className={`bg-ableton-surface rounded-lg p-3 ${className}`}>
-      <h3 className="text-xs font-semibold text-ableton-text-secondary uppercase tracking-wider mb-4">
-        Tempo
-      </h3>
-
-      <div className="space-y-3">
+    <ModulePanel
+      title="Tempo"
+      className={className}
+      panelId="tempo"
+      summary={`${Math.round(bpm)} BPM`}
+    >
+      <div className="tempo-controls">
         {/* BPM Display and Control */}
-        <div className="flex justify-center">
-          <Knob
-            label="BPM"
-            value={bpm}
-            min={40}
-            max={240}
-            onChange={onBpmChange}
-            size="md"
-            displayValue={(v: number) => `${Math.round(v)}`}
-            defaultValue={DEFAULT_TEMPO_PARAMS.bpm}
-          />
-        </div>
+        <Knob
+          label="BPM"
+          value={bpm}
+          min={40}
+          max={240}
+          onChange={onBpmChange}
+          size="sm"
+          displayValue={(v: number) => `${Math.round(v)}`}
+          defaultValue={DEFAULT_TEMPO_PARAMS.bpm}
+        />
 
         {/* Transport and Tap */}
-        <div className="flex items-center justify-center gap-3">
+        <div className="tempo-buttons">
           <button
-            className={`
-              px-3 py-2 rounded text-xs font-medium uppercase tracking-wide transition-all
-              ${
-                isPlaying
-                  ? 'bg-ableton-orange text-ableton-bg'
-                  : 'bg-ableton-surface-light text-ableton-text-secondary hover:bg-ableton-orange hover:text-ableton-bg'
-              }
-            `}
+            type="button"
+            className="panel-button"
             aria-pressed={isPlaying}
             onClick={onToggleTransport}
           >
             {isPlaying ? 'Stop' : 'Play'}
           </button>
-          <button
-            className="px-3 py-2 rounded text-xs font-medium uppercase tracking-wide bg-ableton-surface-light text-ableton-text-secondary hover:bg-ableton-orange hover:text-ableton-bg transition-all"
-            onClick={onTapTempo}
-          >
+          <button type="button" className="panel-button" onClick={onTapTempo}>
             Tap
           </button>
         </div>
       </div>
-    </div>
+    </ModulePanel>
   )
 })

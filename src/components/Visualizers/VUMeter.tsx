@@ -8,7 +8,12 @@ interface VUMeterProps {
   compact?: boolean
 }
 
-export function VUMeter({ getMeterLevel, isPlaying, className = '', compact = false }: VUMeterProps) {
+export function VUMeter({
+  getMeterLevel,
+  isPlaying,
+  className = '',
+  compact = false,
+}: VUMeterProps) {
   const [level, setLevel] = useState(-60)
 
   useAnimationFrame(() => {
@@ -16,7 +21,7 @@ export function VUMeter({ getMeterLevel, isPlaying, className = '', compact = fa
     // Smooth falloff
     setLevel((prev) => {
       if (newLevel > prev) return newLevel
-      return prev - 2 // Falloff rate
+      return Math.max(-60, prev - 2) // Falloff rate
     })
   }, isPlaying)
 
@@ -33,12 +38,12 @@ export function VUMeter({ getMeterLevel, isPlaying, className = '', compact = fa
 
   if (compact) {
     return (
-      <div className={`flex items-center gap-2 ${className}`}>
-        <span className="text-[10px] font-semibold text-ableton-text-secondary uppercase tracking-wider">Level</span>
-        <div className="relative h-2.5 min-w-[60px] flex-1 overflow-hidden rounded bg-ableton-bg shadow-[inset_0_0_0_1px_rgba(104,87,61,0.6)]">
+      <div className={`scope-meter ${className}`}>
+        <span className="scope-meter__label">Level</span>
+        <div className="scope-meter__bar">
           {/* Meter level */}
           <div
-            className={`absolute top-0 bottom-0 left-0 transition-all duration-75 ${getColor()}`}
+            className={`absolute top-0 bottom-0 left-0 ${getColor()}`}
             style={{ width: `${percentage}%` }}
           />
           {/* Grid lines */}
@@ -48,9 +53,7 @@ export function VUMeter({ getMeterLevel, isPlaying, className = '', compact = fa
             ))}
           </div>
         </div>
-        <span className="text-[10px] font-mono text-ableton-text-muted tabular-nums w-12">
-          {level > -60 ? `${level.toFixed(0)}dB` : '-∞'}
-        </span>
+        <span className="scope-meter__value">{level > -60 ? `${level.toFixed(0)}` : '−∞'}</span>
       </div>
     )
   }

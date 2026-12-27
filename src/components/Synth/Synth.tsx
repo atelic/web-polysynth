@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useSynth } from '../../context'
 import { useKeyboard } from '../../hooks/useKeyboard'
+import { setAllMinimized, useAllMinimized } from '../../hooks/useMinimizedPanels'
 import { VisualizerErrorBoundary } from '../ErrorBoundary'
 import { Keyboard } from '../Keyboard'
 import {
   MasterModule,
+  EnvelopeModule,
   FilterModule,
   ReverbModule,
   DelayModule,
@@ -19,6 +21,13 @@ import {
 } from '../Modules'
 import { VUMeter, WaveformDisplay, SpectrumAnalyzer } from '../Visualizers'
 import { PresetManager } from '../Presets'
+import { Knob } from '../Controls'
+import { formatSigned, formatSignedPercent } from '../../utils'
+import { AUDIO_CONSTANTS } from '../../constants/audio'
+import {
+  DEFAULT_AMP_ENVELOPE_PARAMS,
+  DEFAULT_FILTER_ENVELOPE_PARAMS,
+} from '../../types/synth.types'
 
 type BootState = 'idle' | 'starting' | 'error'
 
@@ -54,10 +63,8 @@ function StartOverlay({ onStart }: { onStart: () => Promise<void> }) {
         <div className="power-console__rail" aria-hidden="true" />
         <div className="power-console__face">
           <div className="power-console__identity">
-            <h1 className="start-title">
-              Polysynth <span>P-4</span>
-            </h1>
-            <p className="start-copy">A polyphonic instrument for your browser.</p>
+            <h1 className="start-title">Contour</h1>
+            <p className="start-copy">A synth for your browser.</p>
           </div>
           <div className="power-console__controls">
             <div role="status" className="start-display">
@@ -106,6 +113,17 @@ const MOBILE_PANELS: { id: MobilePanel; label: string }[] = [
 function SynthUI() {
   const synth = useSynth()
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>('voice')
+  const allMinimized = useAllMinimized()
+
+  const { getEnvelopePosition } = synth
+  const getAmpPosition = useCallback(
+    () => getEnvelopePosition('ampEnvelope'),
+    [getEnvelopePosition]
+  )
+  const getFilterPosition = useCallback(
+    () => getEnvelopePosition('filterEnvelope'),
+    [getEnvelopePosition]
+  )
 
   useKeyboard({
     onNoteOn: synth.handleNoteOn,
@@ -119,9 +137,7 @@ function SynthUI() {
       <div className="synth-chassis">
         <header className="synth-header">
           <div className="brand-block">
-            <h1 className="brand-title">
-              Polysynth <span>P-4</span>
-            </h1>
+            <h1 className="brand-title">Contour</h1>
           </div>
           <div className="preset-strip">
             <PresetManager
@@ -138,16 +154,19 @@ function SynthUI() {
           </div>
           <div className="scope-cluster">
             <div className="signal-readout">
-              <span className="status-dot" />
-              <span>{synth.isPlaying ? 'Signal' : 'Ready'}</span>
-              <strong>{Math.round(synth.tempo.bpm)}</strong>
-              <small>BPM</small>
+              <span className="signal-readout__status">
+                <span className="status-dot" />
+                {synth.isPlaying ? 'Signal' : 'Ready'}
+              </span>
+              <span className="signal-readout__tempo">
+                <strong>{Math.round(synth.tempo.bpm)}</strong>
+                <small>BPM</small>
+              </span>
             </div>
             <VisualizerErrorBoundary name="Waveform">
               <WaveformDisplay
-                className="scope-wave"
                 getWaveformData={synth.getWaveformData}
-                isPlaying={synth.isPlaying}
+                isPlaying={synth.isInitialized}
                 compact
               />
             </VisualizerErrorBoundary>
@@ -156,15 +175,13 @@ function SynthUI() {
                 getFFTData={synth.getFFTData}
                 isActive={synth.isInitialized}
                 compact
-                className="scope-spectrum"
               />
             </VisualizerErrorBoundary>
             <VisualizerErrorBoundary name="VU Meter">
               <VUMeter
                 getMeterLevel={synth.getMeterLevel}
-                isPlaying={synth.isPlaying}
+                isPlaying={synth.isInitialized}
                 compact
-                className="scope-meter"
               />
             </VisualizerErrorBoundary>
           </div>
@@ -201,22 +218,14 @@ function SynthUI() {
             <OscillatorModule
               className="rack-oscillator"
               params={synth.params.oscillator}
-              onWaveformChange={synth.setWaveform}
-              onSubOscLevelChange={synth.setSubOscLevel}
-              onSubOscOctaveChange={synth.setSubOscOctave}
-              onNoiseLevelChange={synth.setNoiseLevel}
-              onNoiseTypeChange={synth.setNoiseType}
+              onChange={synth.setOscillator}
             />
             <MasterModule
               className="rack-master"
               volume={synth.params.master.volume}
-              attack={synth.params.master.attack}
-              release={synth.params.master.release}
               octave={synth.params.master.octave}
               mono={synth.params.master.mono}
               onVolumeChange={synth.setVolume}
-              onAttackChange={synth.setAttack}
-              onReleaseChange={synth.setRelease}
               onOctaveChange={synth.setOctave}
               onMonoChange={synth.setMonoMode}
             />
@@ -228,21 +237,58 @@ function SynthUI() {
           >
             <FilterModule
               className="rack-filter"
-              lowpassFreq={synth.params.effects.lowpass.frequency}
-              lowpassQ={synth.params.effects.lowpass.Q}
+              params={synth.params.filter}
               highpassFreq={synth.params.effects.highpass.frequency}
               highpassQ={synth.params.effects.highpass.Q}
-              filterEnvelope={synth.params.filterEnvelope}
-              onLowpassFreqChange={synth.setLowpassFrequency}
-              onLowpassQChange={synth.setLowpassQ}
+              onChange={synth.setFilter}
               onHighpassFreqChange={synth.setHighpassFrequency}
               onHighpassQChange={synth.setHighpassQ}
-              onFilterEnvAttackChange={synth.setFilterEnvAttack}
-              onFilterEnvDecayChange={synth.setFilterEnvDecay}
-              onFilterEnvSustainChange={synth.setFilterEnvSustain}
-              onFilterEnvReleaseChange={synth.setFilterEnvRelease}
-              onFilterEnvAmountChange={synth.setFilterEnvAmount}
             />
+            <EnvelopeModule
+              className="rack-amp-envelope"
+              panelId="amp-envelope"
+              title="Amp envelope"
+              params={synth.params.ampEnvelope}
+              defaults={DEFAULT_AMP_ENVELOPE_PARAMS}
+              onChange={synth.setAmpEnvelope}
+              getPosition={getAmpPosition}
+            />
+            <EnvelopeModule
+              className="rack-filter-envelope"
+              panelId="filter-envelope"
+              title="Filter envelope"
+              params={synth.params.filterEnvelope}
+              defaults={DEFAULT_FILTER_ENVELOPE_PARAMS}
+              onChange={synth.setFilterEnvelope}
+              getPosition={getFilterPosition}
+            >
+              <Knob
+                label="Cutoff"
+                name="Filter envelope to cutoff"
+                hint="How far the envelope moves the cutoff, up or down."
+                value={synth.params.filterEnvelope.amount}
+                min={-1}
+                max={1}
+                onChange={(amount) => synth.setFilterEnvelope({ amount })}
+                size="sm"
+                displayValue={formatSignedPercent}
+                defaultValue={DEFAULT_FILTER_ENVELOPE_PARAMS.amount}
+              />
+              <Knob
+                label="Pitch"
+                name="Filter envelope to pitch"
+                hint="How far the envelope moves the pitch. Try it for drums and zaps."
+                value={synth.params.filterEnvelope.pitchAmount}
+                min={-1}
+                max={1}
+                onChange={(pitchAmount) => synth.setFilterEnvelope({ pitchAmount })}
+                size="sm"
+                displayValue={(v) =>
+                  `${formatSigned((v * AUDIO_CONSTANTS.PITCH_ENV_MAX_CENTS) / 100)}st`
+                }
+                defaultValue={DEFAULT_FILTER_ENVELOPE_PARAMS.pitchAmount}
+              />
+            </EnvelopeModule>
           </section>
 
           <section
@@ -320,16 +366,25 @@ function SynthUI() {
           </section>
         </div>
 
-        <div className="signal-path" aria-hidden="true">
-          <span>VOICE</span>
-          <i />
-          <span>FILTER</span>
-          <i />
-          <span>MOD</span>
-          <i />
-          <span>FX</span>
-          <i />
-          <span>OUT</span>
+        <div className="rack-strip">
+          <div className="signal-path" aria-hidden="true">
+            <span>OSC</span>
+            <i />
+            <span>FILTER</span>
+            <i />
+            <span>AMP</span>
+            <i />
+            <span>FX</span>
+            <i />
+            <span>OUT</span>
+          </div>
+          <button
+            type="button"
+            className="rack-strip__toggle"
+            onClick={() => setAllMinimized(!allMinimized)}
+          >
+            {allMinimized ? 'Expand panels' : 'Minimize panels'}
+          </button>
         </div>
 
         <div className="keybed-stage">
@@ -341,8 +396,11 @@ function SynthUI() {
         </div>
 
         <footer className="synth-footer">
-          <span>Atelic Instruments · P-4</span>
-          <span>Shift + drag for fine control · Double-click to reset</span>
+          <span>Atelic Instruments · Contour</span>
+          <span className="synth-footer__tips">
+            <span>Shift + drag for fine control</span>
+            <span>Double-click to reset</span>
+          </span>
         </footer>
       </div>
     </div>
